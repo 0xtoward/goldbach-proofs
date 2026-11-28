@@ -20041,6 +20041,160 @@
       "route_source": "large-sieve-dispersion"
     },
     {
+      "id": "L-goldbach-linnik-twelve-all-even-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → (∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 28 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "在 Dirichlet L 函数的 GRH 与 4·10¹⁸ 以内二元哥德巴赫验证这两个假设下，每个偶数 N ≥ 28 都可写成 N = p + q + 2^{k₁} + … + 2^{k₁₂}，其中 p、q 为素数，k_i ≥ 1（允许重复）。",
+        "en": "Assuming GRH for Dirichlet L-functions and binary Goldbach for even n ≤ 4·10¹⁸, every even N ≥ 28 equals p + q + 2^{k₁} + … + 2^{k₁₂} with primes p, q and k_i ≥ 1 (repetitions allowed)."
+      },
+      "brief": {
+        "zh": "已知 Linnik–Goldbach 结果（Li–Liu 2026 在 GRH 下 K = 5）只对充分大的 N 成立。本题给出对所有偶数 N ≥ 28 成立的显式版本。由 L-goldbach-linnik-twelve-all-range-reduction 拆为二进制桥梁 L-goldbach-linnik-twelve-binary-bridge 与高区 L-goldbach-linnik-twelve-high-range-grh。上游 Lean 归约与零浮点证书见 Visio-Vanitas/buchstab-switching 的 1+1/ 目录。",
+        "en": "Known Linnik–Goldbach results (Li–Liu 2026: K = 5 under GRH) hold only for sufficiently large N; this target is an explicit version valid for every even N ≥ 28. L-goldbach-linnik-twelve-all-range-reduction splits it into the binary bridge L-goldbach-linnik-twelve-binary-bridge and the high range L-goldbach-linnik-twelve-high-range-grh. Upstream Lean reduction and zero-float certificates: Visio-Vanitas/buchstab-switching, directory 1+1/."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/manuscript/linnik_goldbach_all_range.pdf",
+      "program": "grh",
+      "role": "target",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "module": "Conjectures.Goldbach.LinnikTwelveAllEvenGrh",
+      "file": "lean/Conjectures/Goldbach/LinnikTwelveAllEvenGrh.lean",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-twelve-all-range-reduction",
+      "statement": "((∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 28 ≤ N → N ≤ (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → (∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 28 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1)))",
+      "plain_statement": {
+        "zh": "组合引理：二进制桥梁与 GRH 高区两题合起来推出父题 L-goldbach-linnik-twelve-all-even-grh。",
+        "en": "Composition: the binary bridge and the GRH high range together imply the target L-goldbach-linnik-twelve-all-even-grh."
+      },
+      "brief": {
+        "zh": "对偶数 N ≥ 28 按 N ≤ (2¹³ − 2)·2⁶¹ + 4·10¹⁸ 与否分两种情形，分别调用两个前提。",
+        "en": "Split even N ≥ 28 according to whether N ≤ (2¹³ − 2)·2⁶¹ + 4·10¹⁸ and apply the corresponding premise."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "module": "Conjectures.Goldbach.LinnikTwelveAllRangeReduction",
+      "file": "lean/Conjectures/Goldbach/LinnikTwelveAllRangeReduction.lean",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-twelve-binary-bridge",
+      "statement": "(∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 28 ≤ N → N ≤ (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "若每个偶数 4 ≤ n ≤ 4·10¹⁸ 都是两个素数之和，则每个偶数 28 ≤ N ≤ (2¹³ − 2)·2⁶¹ + 4·10¹⁸（约 1.89·10²²）都是两个素数加恰好 12 个二的正整数次幂之和。",
+        "en": "If every even 4 ≤ n ≤ 4·10¹⁸ is a sum of two primes, then every even 28 ≤ N ≤ (2¹³ − 2)·2⁶¹ + 4·10¹⁸ (about 1.89·10²²) is two primes plus exactly 12 positive powers of two."
+      },
+      "brief": {
+        "zh": "N ≤ 4·10¹⁸ + 24 时取 12 个 2，余下 N − 24 用验证界。否则令 M = ⌈(N − 4·10¹⁸)/2⁶¹⌉ ≤ 2¹³ − 2，M 的二进制位数至多 12；把 M·2⁶¹ 写成至多 12 个 2 的幂，再反复用 2^e = 2^{e−1} + 2^{e−1} 补足到恰好 12 个，N − M·2⁶¹ 落入验证范围。上游 Lean 证明：1+1/OnePlusOne/Linnik/Reduction.lean 中的 binary_goldbach_bridge_12。",
+        "en": "For N ≤ 4·10¹⁸ + 24 use twelve copies of 2 and apply the verified range to N − 24. Otherwise take M = ⌈(N − 4·10¹⁸)/2⁶¹⌉ ≤ 2¹³ − 2, whose binary expansion has at most 12 ones; write M·2⁶¹ with at most 12 powers of two, split 2^e = 2^{e−1} + 2^{e−1} until there are exactly 12, and apply the verified range to N − M·2⁶¹. Upstream Lean proof: binary_goldbach_bridge_12 in 1+1/OnePlusOne/Linnik/Reduction.lean."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "foundation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "module": "Conjectures.Goldbach.LinnikTwelveBinaryBridge",
+      "file": "lean/Conjectures/Goldbach/LinnikTwelveBinaryBridge.lean",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-twelve-high-range-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "在 GRH 下，每个偶数 N > (2¹³ − 2)·2⁶¹ + 4·10¹⁸ 都是两个素数加恰好 12 个二的正整数次幂之和。",
+        "en": "Under GRH, every even N > (2¹³ − 2)·2⁶¹ + 4·10¹⁸ is two primes plus exactly 12 positive powers of two."
+      },
+      "brief": {
+        "zh": "这是父题的解析核心。L-goldbach-linnik-twelve-high-range-reduction 把它拆为初等上界 L-goldbach-linnik-twelve-unsplit-upper 与 GRH 下界 L-goldbach-linnik-twelve-weighted-lower-grh。上游手稿第 3 节与 scripts/certify_linnik_r.py 给出 69 个有限块 L ∈ [71, 139] 与 L ≥ 140 尾部的零浮点证书。",
+        "en": "The analytic core of the target. L-goldbach-linnik-twelve-high-range-reduction splits it into the elementary upper bound L-goldbach-linnik-twelve-unsplit-upper and the GRH lower bound L-goldbach-linnik-twelve-weighted-lower-grh. Section 3 of the upstream manuscript and scripts/certify_linnik_r.py give zero-float certificates for the 69 slabs L ∈ [71, 139] and the tail L ≥ 140."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/notes/LINNIK_GOLDBACH_SPEC.md",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "module": "Conjectures.Goldbach.LinnikTwelveHighRangeGrh",
+      "file": "lean/Conjectures/Goldbach/LinnikTwelveHighRangeGrh.lean",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-twelve-high-range-reduction",
+      "statement": "(∀ N d : ℕ, (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → 7 ≤ d → d ≤ 10 → ¬ (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1)) → let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let c : ℕ → ℝ := fun r => (Nat.choose d r : ℝ) * (-1 / 5 : ℝ) ^ r / (4 / 5 : ℝ) ^ d; let W : ℝ := ∑ r ∈ Finset.range (d + 1), c r * ∑ m : (Fin (12 - r) → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 12)).card; let U : ℝ := ∑ r ∈ Finset.Icc 1 d, |c r| * (bad (12 - r) : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ (12 - r); |W| ≤ U) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → ∃ d : ℕ, 7 ≤ d ∧ d ≤ 10 ∧ (let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let c : ℕ → ℝ := fun r => (Nat.choose d r : ℝ) * (-1 / 5 : ℝ) ^ r / (4 / 5 : ℝ) ^ d; let W : ℝ := ∑ r ∈ Finset.range (d + 1), c r * ∑ m : (Fin (12 - r) → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 12)).card; let U : ℝ := ∑ r ∈ Finset.Icc 1 d, |c r| * (bad (12 - r) : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ (12 - r); U < W)) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1)))",
+      "plain_statement": {
+        "zh": "组合引理：不可拆分上界与 GRH 加权下界合起来推出高区题 L-goldbach-linnik-twelve-high-range-grh。",
+        "en": "Composition: the unsplittable upper bound and the GRH weighted lower bound together imply the high-range task L-goldbach-linnik-twelve-high-range-grh."
+      },
+      "brief": {
+        "zh": "反证：若 N 无表示，下界给出 d 使 U < W，上界给出 W ≤ |W| ≤ U，矛盾。",
+        "en": "By contradiction: if N has no representation, the lower bound supplies d with U < W while the upper bound gives W ≤ |W| ≤ U."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/notes/LINNIK_GOLDBACH_SPEC.md",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "module": "Conjectures.Goldbach.LinnikTwelveHighRangeReduction",
+      "file": "lean/Conjectures/Goldbach/LinnikTwelveHighRangeReduction.lean",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-twelve-unsplit-upper",
+      "statement": "∀ N d : ℕ, (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → 7 ≤ d → d ≤ 10 → ¬ (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 12 → ℕ, N = p + q + ∑ i : Fin 12, 2 ^ (a i + 1)) → let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let c : ℕ → ℝ := fun r => (Nat.choose d r : ℝ) * (-1 / 5 : ℝ) ^ r / (4 / 5 : ℝ) ^ d; let W : ℝ := ∑ r ∈ Finset.range (d + 1), c r * ∑ m : (Fin (12 - r) → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 12)).card; let U : ℝ := ∑ r ∈ Finset.Icc 1 d, |c r| * (bad (12 - r) : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ (12 - r); |W| ≤ U",
+      "plain_statement": {
+        "zh": "设 L = ⌊log₂(101N/800)⌋，S(α) 为以 log p·sin²(πp/N) 加权的素数指数和，G̃ 为 2¹,…,2^L 上的 Fejér-3 加权和除以 L − 2，P(z) = z^{12−d}((z − 1/5)/(4/5))^d。W 为 ∫₀¹ S(α)² P(G̃(α)) e(−Nα) dα 展开后的有限和。若 N > 1.89·10²²、7 ≤ d ≤ 10 且 N 不是两个素数加 12 个正二幂之和，则 |W| ≤ U，U 只计不可拆分的二幂元组（∑ 2^{m_i−1} < 12），每个至多贡献 N log² N / (L − 2)^j。",
+        "en": "Let L = ⌊log₂(101N/800)⌋, S(α) the prime exponential sum weighted by log p·sin²(πp/N), G̃ the Fejér-3 weighted sum over 2¹,…,2^L divided by L − 2, and P(z) = z^{12−d}((z − 1/5)/(4/5))^d. W is the finite-sum expansion of ∫₀¹ S(α)² P(G̃(α)) e(−Nα) dα. If N > 1.89·10²², 7 ≤ d ≤ 10 and N is not two primes plus 12 positive powers of two, then |W| ≤ U, where U counts only unsplittable tuples (∑ 2^{m_i−1} < 12), each contributing at most N log² N / (L − 2)^j."
+      },
+      "brief": {
+        "zh": "完全初等。可拆分元组（∑ 2^{m_i−1} ≥ 12）总能用 2^e = 2^{e−1} + 2^{e−1} 改写成恰好 12 个正二幂，所以在 N 无表示时这些项的素数权重为 0。不可拆分元组的各分量至多为 4，个数不超过 bad(j)。剩下的卷积 ∑ th(n) th(M − n) w w ≤ N log² N。注意权重只放在素数上（不是 Λ），使这一步严格成立；素数幂差值归入下界题。对应上游 unsplittable_err_bound（scripts/certify_linnik_r.py 第 492 行）。",
+        "en": "Elementary. A splittable tuple (∑ 2^{m_i−1} ≥ 12) can always be rewritten as exactly 12 positive powers via 2^e = 2^{e−1} + 2^{e−1}, so its prime weights vanish when N has no representation. Entries of an unsplittable tuple are at most 4, so there are at most bad(j) of them, and the remaining convolution ∑ th(n) th(M − n) w w is at most N log² N. Weights sit on primes only (not Λ) so this step is exact; the prime-power difference belongs to the lower-bound task. Mirrors unsplittable_err_bound in scripts/certify_linnik_r.py (line 492)."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
+      "program": "foundation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "module": "Conjectures.Goldbach.LinnikTwelveUnsplitUpper",
+      "file": "lean/Conjectures/Goldbach/LinnikTwelveUnsplitUpper.lean",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-twelve-weighted-lower-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 13 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → ∃ d : ℕ, 7 ≤ d ∧ d ≤ 10 ∧ (let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let c : ℕ → ℝ := fun r => (Nat.choose d r : ℝ) * (-1 / 5 : ℝ) ^ r / (4 / 5 : ℝ) ^ d; let W : ℝ := ∑ r ∈ Finset.range (d + 1), c r * ∑ m : (Fin (12 - r) → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 12)).card; let U : ℝ := ∑ r ∈ Finset.Icc 1 d, |c r| * (bad (12 - r) : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ (12 - r); U < W)",
+      "plain_statement": {
+        "zh": "在 GRH 下，对每个偶数 N > 1.89·10²²，存在 7 ≤ d ≤ 10 使加权表示数 W 严格大于不可拆分上界 U（W、U 的定义与 L-goldbach-linnik-twelve-unsplit-upper 相同）。",
+        "en": "Under GRH, for every even N > 1.89·10²² there is 7 ≤ d ≤ 10 for which the weighted representation count W strictly exceeds the unsplittable bound U (W and U as in L-goldbach-linnik-twelve-unsplit-upper)."
+      },
+      "brief": {
+        "zh": "圆法下界。按上游 v3 证书：Strict Group-1 分拆的主弧、Amberger 2026 的 C_{E₂} ≤ 19.8665、Weil–Cosine 零点和小弧 sup 界、一维 Selberg 筛、B = 12 Fejér-3 转移自动机与 Collatz–Wielandt 尾部，在每个块上给出 W/(2E₂) ≥ 1 − (误差) > U/(2E₂)，E₂ = 3N/8。素数幂（Λ 与 θ 之差）须在此处吸收。可复用 L-goldbach-gm-smoothed-explicit-formula、L-goldbach-gm-dirichlet-zero-count、L-goldbach-gm-unsmooth-psi-ap、L-goldbach-rh-schoenfeld-psi 与 L-goldbach-explicit-psi-sub-theta。",
+        "en": "Circle-method lower bound. Following the upstream v3 certificate (Strict Group-1 major arcs, Amberger 2026 C_{E₂} ≤ 19.8665, Weil–Cosine zero-sum minor-arc sup bound, one-dimensional Selberg sieve, the B = 12 Fejér-3 transfer automaton and the Collatz–Wielandt tail), each slab gives W/(2E₂) ≥ 1 − (errors) > U/(2E₂) with E₂ = 3N/8. The prime-power (Λ versus θ) difference must be absorbed here. Reusable inputs: L-goldbach-gm-smoothed-explicit-formula, L-goldbach-gm-dirichlet-zero-count, L-goldbach-gm-unsmooth-psi-ap, L-goldbach-rh-schoenfeld-psi and L-goldbach-explicit-psi-sub-theta."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/manuscript/linnik_goldbach_all_range.tex",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "module": "Conjectures.Goldbach.LinnikTwelveWeightedLowerGrh",
+      "file": "lean/Conjectures/Goldbach/LinnikTwelveWeightedLowerGrh.lean",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
       "id": "L-goldbach-divisor-indicator-covariance",
       "file": "lean/Conjectures/Goldbach/DivisorIndicatorCovariance.lean",
       "module": "Conjectures.Goldbach.DivisorIndicatorCovariance",
@@ -25841,6 +25995,21 @@
         "arc-budget"
       ],
       "route_source": "large-sieve-dispersion"
+    },
+    {
+      "id": "linnik-all-range",
+      "title": {
+        "zh": "全范围显式 Linnik–Goldbach",
+        "en": "All-range explicit Linnik–Goldbach"
+      },
+      "description": {
+        "zh": "在 GRH 与已发表的 4·10¹⁸ 以内二元哥德巴赫验证下，证明每个偶数 N ≥ 28 都是两个素数加恰好 12 个二的正整数次幂之和。父题按 4·10¹⁸ 二进制桥梁与高区圆法输入拆分；高区再拆为初等的不可拆分元组上界与 GRH 下的加权表示数下界。解析部分复用 explicit-sieve-analytic-inputs 路线中的显式公式、零点计数与算术级数素数题。",
+        "en": "Under GRH and the published binary Goldbach verification up to 4·10¹⁸, show that every even N ≥ 28 is two primes plus exactly 12 positive powers of two. The target splits into a binary-expansion bridge below about 1.89·10²² and a high-range circle-method input; the high range splits further into an elementary unsplittable-tuple upper bound and a GRH lower bound for a weighted representation count. The analytic side reuses the explicit-formula, zero-counting and primes-in-progressions tasks of explicit-sieve-analytic-inputs."
+      },
+      "feeds": [
+        "minor-truncation"
+      ],
+      "route_source": "linnik-all-range"
     },
     {
       "id": "liouville-dilation",
