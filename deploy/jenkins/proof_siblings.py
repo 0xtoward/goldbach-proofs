@@ -61,26 +61,32 @@ def published_on_main(app, publication):
     return entry.get("type") == "file" and entry.get("sha") == publication.blob
 
 
-def comment_once(app, number, publication, head):
+def comment_once(app, number, publication, head, *, accepted):
     marker = f"<!-- goldbach-superseded:{publication.run}:{head} -->"
     path = f"{REPO}/issues/{number}/comments"
+    link = f"https://github.com/{REPO.removeprefix('/repos/')}/blob/{publication.revision}/{publication.path}"
+    body = (f"Another proof of `{publication.gap}` was [published on main]({link}) first, "
+            f"so this pull request is being closed.")
+    acknowledgement = f"The formal checker also accepted your proof at `{head[:12]}`."
+    if accepted:
+        body += " " + acknowledgement
+    body += f" Thank you for your submission.\n\n{marker}"
     page = 1
     while True:
         comments = app.request("GET", f"{path}?per_page=100&page={page}")
         for comment in comments:
             if (comment["user"]["login"] == "goldbach-proof-ci[bot]"
                     and marker in (comment.get("body") or "")):
+                if accepted and acknowledgement not in comment["body"]:
+                    app.request("PATCH", f"{REPO}/issues/comments/{comment['id']}", {"body": body})
                 return
         if len(comments) < 100:
             break
         page += 1
-    link = f"https://github.com/{REPO.removeprefix('/repos/')}/blob/{publication.revision}/{publication.path}"
-    app.request("POST", path, {"body": f"A verified proof of `{publication.gap}` has been "
-                                       f"[published on main]({link}). Closing this competing "
-                                       f"submission at `{head[:12]}`.\n\n{marker}"})
+    app.request("POST", path, {"body": body})
 
 
-def reconcile_one(app, publication, sibling, *, apply):
+def reconcile_one(app, publication, sibling, *, apply, require_identical=False):
     number = sibling["pr"]
     try:
         pr = pull_request(app, number)
@@ -93,18 +99,17 @@ def reconcile_one(app, publication, sibling, *, apply):
     files = app.request("GET", f"{REPO}/pulls/{number}/files?per_page=2")
     if len(files) != 1 or files[0]["status"] != "added" or files[0]["filename"] != publication.path:
         return "review: file differs from registered path"
-    identical = files[0]["sha"] == publication.blob
     if sibling["checking"]:
         return "checking"
-    if sibling["accepted"] and not identical:
-        return "review: distinct accepted proof"
+    if require_identical and files[0]["sha"] != publication.blob:
+        return "review: file differs from published proof"
     if not published_on_main(app, publication):
         return "review: publication changed on main"
     if not apply:
         return "would close"
     if not matches_pr(pull_request(app, number), sibling):
         return "closed or changed"
-    comment_once(app, number, publication, sibling["head"])
+    comment_once(app, number, publication, sibling["head"], accepted=sibling["accepted"])
     if not matches_pr(pull_request(app, number), sibling) or not published_on_main(app, publication):
         return "closed or changed"
     app.request("PATCH", f"{REPO}/pulls/{number}", {"state": "closed"})

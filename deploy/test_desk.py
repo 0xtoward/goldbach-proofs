@@ -65,21 +65,25 @@ class DeskTests(unittest.TestCase):
     def test_sibling_lookup_uses_frozen_prove_leases_and_requires_signature(self):
         gap = GAPS[0]["id"]
         with self.desk.transaction(write=True) as conn:
-            for i, (pr, kind, statement, verdict) in enumerate([
-                (10, "prove", "frozen", "ACCEPTED"), (11, "prove", "frozen", None),
-                (12, "prove", "old", None), (13, "cut", "frozen", None),
-                (0, "prove", "frozen", None), (14, "prove", "frozen", "ACCEPTED"),
+            for i, (pr, head, kind, statement, verdict) in enumerate([
+                (10, "1", "prove", "frozen", "ACCEPTED"), (11, "2", "prove", "frozen", None),
+                (12, "3", "prove", "old", None), (13, "4", "cut", "frozen", None),
+                (0, "5", "prove", "frozen", None), (14, "6", "prove", "frozen", "ACCEPTED"),
+                # Neither an older accepted head nor another frozen statement certifies head 2.
+                (11, "7", "prove", "frozen", "ACCEPTED"), (11, "2", "prove", "old", "ACCEPTED"),
             ], 1):
                 conn.execute("""INSERT INTO goldbach_leases
                     (token_hash,gap,handle,ip_key,statement_sha256,claimed_at,expires_at,
-                     absolute_expires_at,pr,head,run_id,kind,verdict)
-                    VALUES (?,?,?,?,?,1,2,2,?,?,?,?,?)""",
-                    (str(i), gap, "author", "ip", statement, pr, str(i)*40, i, kind, verdict))
+                     absolute_expires_at,pr,head,run_id,kind,verdict,finished_at)
+                    VALUES (?,?,?,?,?,1,2,2,?,?,?,?,?,?)""",
+                    (str(i), gap, "author", "ip", statement, pr, head*40,
+                     i if verdict else None, kind, verdict, 2 if verdict else None))
         body = {"gap": gap, "run_id": 1}
         self.assertEqual(self.request("proof-siblings", body)[0], 401)
         code, response = self.request("proof-siblings", body, sign=True)
         self.assertEqual(code, 200)
-        self.assertEqual([(s["pr"], s["accepted"]) for s in response["siblings"]], [(11, 0), (14, 1)])
+        self.assertEqual([(s["pr"], s["head"], s["accepted"]) for s in response["siblings"]],
+                         [(11, "2"*40, 0), (14, "6"*40, 1), (11, "7"*40, 1)])
         after = response["siblings"][-1]["cursor"]
         self.assertEqual(self.request("proof-siblings", body | {"after": after}, sign=True)[1], {"siblings": []})
 

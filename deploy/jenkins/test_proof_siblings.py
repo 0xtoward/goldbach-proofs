@@ -25,7 +25,27 @@ class SiblingTests(unittest.TestCase):
 
     def test_preview_and_distinct_accepted_proof(self):
         self.assertEqual(self.run_case([self.pr, self.files, self.main], apply=False), "would close")
-        self.assertIn("distinct accepted", self.run_case([self.pr, self.files], accepted=1))
+        self.assertEqual(self.run_case([self.pr, self.files, self.main], apply=False, accepted=1), "would close")
+        self.assertTrue(all(c.args[0] == "GET" for c in self.app.request.call_args_list))
+
+    def test_close_acknowledges_only_a_formally_accepted_head(self):
+        for accepted in (True, False):
+            with self.subTest(accepted=accepted):
+                self.app.reset_mock()
+                result = self.run_case([self.pr, self.files, self.main, self.pr, [], {},
+                                        self.pr, self.main, {}], accepted=accepted)
+                self.assertEqual(result, "closed")
+                posted, closed = [c.args for c in self.app.request.call_args_list if c.args[0] != "GET"]
+                self.assertEqual(closed, ("PATCH", f"{REPO}/pulls/7", {"state": "closed"}))
+                self.assertEqual(posted[:2], ("POST", f"{REPO}/issues/7/comments"))
+                body = posted[2]["body"]
+                self.assertIn(f"/blob/{self.pub.revision}/{self.pub.path}", body)
+                self.assertEqual(f"also accepted your proof at `{self.sibling['head'][:12]}`" in body, accepted)
+
+    def test_content_only_match_requires_identical_bytes_on_recheck(self):
+        self.app.request.side_effect = [self.pr, self.files]
+        result = reconcile_one(self.app, self.pub, self.sibling, apply=True, require_identical=True)
+        self.assertEqual(result, "review: file differs from published proof")
         self.assertTrue(all(c.args[0] == "GET" for c in self.app.request.call_args_list))
 
     def test_fork_head_changes_and_reverts_do_not_close(self):
@@ -40,6 +60,17 @@ class SiblingTests(unittest.TestCase):
         result = self.run_case([self.pr, self.files, self.main, self.pr, [comment], self.pr, self.main, {}])
         self.assertEqual(result, "closed")
         self.assertEqual([c.args[0] for c in self.app.request.call_args_list if c.args[0] != "GET"], ["PATCH"])
+
+    def test_retry_adds_new_acceptance_to_existing_comment(self):
+        marker = f"<!-- goldbach-superseded:31:{self.sibling['head']} -->"
+        comment = {"id": 55, "user": {"login": "goldbach-proof-ci[bot]"}, "body": marker}
+        result = self.run_case([self.pr, self.files, self.main, self.pr, [comment], {},
+                                self.pr, self.main, {}], accepted=1)
+        self.assertEqual(result, "closed")
+        edited, closed = [c.args for c in self.app.request.call_args_list if c.args[0] != "GET"]
+        self.assertEqual(edited[:2], ("PATCH", f"{REPO}/issues/comments/55"))
+        self.assertIn("also accepted your proof", edited[2]["body"])
+        self.assertEqual(closed[:2], ("PATCH", f"{REPO}/pulls/7"))
 
     @unittest.skipUnless(os.name == "posix", "production file lock uses flock")
     def test_page_retry_resumes_after_last_completed_candidate(self):

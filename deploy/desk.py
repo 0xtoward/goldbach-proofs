@@ -2102,6 +2102,8 @@ class Desk:
             rows = conn.execute("""
                 SELECT s.rowid AS cursor, s.pr, s.head, s.handle,
                        EXISTS(SELECT 1 FROM goldbach_leases a WHERE a.pr=s.pr AND a.pr>0
+                              AND a.head=s.head AND a.gap=s.gap AND a.kind=s.kind
+                              AND a.statement_sha256=s.statement_sha256 AND a.handle=s.handle
                               AND a.verdict='ACCEPTED') AS accepted,
                        EXISTS(SELECT 1 FROM goldbach_leases a WHERE a.pr=s.pr AND a.pr>0
                               AND a.head=s.head AND a.run_id IS NOT NULL AND a.finished_at IS NULL) AS checking

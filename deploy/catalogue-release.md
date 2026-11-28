@@ -71,4 +71,4 @@ GOLDBACH_TEST_LEAN=1 python3 -B -m unittest -v deploy.test_cut_refute
 
 正式 prove 证明发布成功后，合并服务在记录发布提交的同一事务里登记清理任务。部署更新后的 Desk 和控制器 Python 文件，并安装同目录的 `goldbach-ci-proof-siblings.service` 和 `.timer`，执行 `systemctl daemon-reload` 和 `systemctl enable --now goldbach-ci-proof-siblings.timer`。这个独立服务使用同一 GitHub App 的 Contents 读权限和 Pull requests 写权限。用 `journalctl -u goldbach-ci-proof-siblings.service` 查看逐个 PR 的处理结果。
 
-Desk 的签名接口按正式运行、任务、冻结命题哈希和 prove 租约返回公开提交。控制器核对作者、head、目标分支、唯一新增文件及 main 上的已发布 blob，并在关闭留言中附上永久源码链接。不同源码的已获 ACCEPTED 投稿和迁移后无法匹配的路径留给维护者复核。仍在核验的投稿稍后重查。
+Desk 的签名接口按正式运行、任务、冻结命题哈希和 prove 租约返回公开提交。控制器核对作者、head、目标分支、唯一新增文件及 main 上的已发布 blob，再留言关闭同题竞争 PR。留言附上已发布证明的永久链接。如果该 PR 当前提交的证明也已正式通过，留言会向作者确认这一点，Desk 保留原有裁决。仍在核验的投稿稍后重查。迁移后无法匹配的路径留给维护者复核。
