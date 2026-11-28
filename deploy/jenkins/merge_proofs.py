@@ -20,6 +20,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from desk_verdict import report_published
+import proof_siblings
 from github_app import APP_ID, GitHubApp, INSTALLATION_ID, RateLimited
 from github_revision import REPO, SHA, pull_request
 from proof_blob import proof_blob
@@ -406,6 +407,8 @@ def eligible(db, first_job_id):
 
 
 def drain(db, app, store, first_job_id, *, dry_run=False, submissions_dir=None, desk_url=None, desk_secret=None):
+    if not dry_run:
+        proof_siblings.initialize(db)
     db.execute("""CREATE TABLE IF NOT EXISTS proof_merges (
         job_id INTEGER PRIMARY KEY, state TEXT NOT NULL, revision TEXT,
         attempts INTEGER NOT NULL, retry_at INTEGER NOT NULL)""")
@@ -461,6 +464,9 @@ def drain(db, app, store, first_job_id, *, dry_run=False, submissions_dir=None, 
             with db:
                 db.execute("""INSERT OR REPLACE INTO proof_merges VALUES (?,?,?,?,?)""",
                            (job_id, state, revision, attempts + 1, retry_at))
+                if state == "merged" and record.get("kind", "prove") == "prove":
+                    proof_siblings.enqueue(db, job_id, proof_siblings.Publication(
+                        record["lemma_id"], record["run_id"], path, git_blob(content), revision))
 
 
 SNAPSHOT_NAME = re.compile(r"^[0-9a-f]{40}-stage-[A-Za-z0-9_-]+$")

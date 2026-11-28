@@ -1913,6 +1913,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 if path in {
                     "/api/desk/authorize",
+                    "/api/desk/proof-siblings",
                     "/api/desk/kernel-verified",
                     "/api/desk/diagnostic",
                     "/api/desk/moderation-event",
