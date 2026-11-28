@@ -30,6 +30,30 @@ Jenkins 在 `/var/cache/goldbach-lean-deps` 复用社区依赖的 `.olean`。缓
 
 合并工作器会同步生产任务台报告的目录版本。只同步已进入 main、且获同一个 GitHub App 的正式目录发布检查通过的提交。若该提交需要更换 Lean 工具链、锁文件或核验器，需先准备相应的 Jenkins 受信基线。
 
+## 分批清理历史证明 PR
+
+在 Jenkins 控制器手动运行 `reconcile_proof_prs.py`。先部署同题关闭工作器的 Python 模块和 Desk 的签名查询接口。预览使用只读的 GitHub 安装令牌和只读的 CI 数据库，按 PR 编号从小到大，每个 PR 输出一行 JSON。以下命令在 Bash 下运行。
+
+```bash
+backfill=(python3 -B /opt/goldbach-ci/controller/reconcile_proof_prs.py
+  --database /var/lib/goldbach-ci-webhook/deliveries.db
+  --store /opt/goldbach-ci/proof-bases --private-key /etc/goldbach-ci/github-app.pem
+  --desk-url https://www.movan.tech/goldbach/api/desk --desk-secret-file /etc/goldbach-ci/desk-secret)
+"${backfill[@]}" --limit 25 > preview.jsonl
+jq -c 'select(.result == "would close") | {pr,head,gap,path,evidence}' preview.jsonl
+```
+
+核对候选的 PR、head 和证明路径。从原始预览中保留同意关闭的完整行，再按小批次执行，例如先处理编号最小的五项。将命令输出保存为操作记录。
+
+```bash
+jq -c 'select(.result == "would close")' preview.jsonl > reviewed.jsonl
+"${backfill[@]}" --apply-plan reviewed.jsonl --limit 5 > applied.jsonl
+```
+
+两种模式均可用 `--after-pr N` 从编号 N 之后续跑。每一批使用新的输出文件。限流或中断后按最后输出的 PR 编号续跑，也可以重放同一份清单。执行时重新读取 PR、当前主分支和裁决记录，共用增量工作器的关闭检查、留言去重和写锁。
+
+仅新增一个文件且内容与受信快照和 `main` 的已核验证明完全一致的历史 PR，可以按内容确认重复。内容不同的提交需要已发布的正式裁决和 Desk 中匹配同一冻结命题、作者及 head 的登记。已独立通过的不同证明和正在核验的登记保留。迁移过路径的旧提交会列为人工复核，可用 `tools/migrations/catalogue-crosswalk.py` 核对。
+
 ## 故障处理
 
 查看 journalctl -u goldbach-catalogue.service，区分身份不符、CI 待完成、清单合并冲突和重载失败。网络错误由下一轮定时器重试。需要人工回滚时先停止 timer 和发布服务，核对旧版本后原子切回 current，重启 goldbach-web 并核对 health。恢复 timer 前在 Git 上创建并审核修复 PR；若队列头仍是有冲突或未获授权的提交，须由管理员明确核对并协调基线。历史记录属于正在提供服务的快照。

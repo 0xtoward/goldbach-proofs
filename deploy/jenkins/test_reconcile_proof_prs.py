@@ -1,0 +1,145 @@
+import hashlib
+import io
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import unittest
+from contextlib import closing, redirect_stdout
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import reconcile_proof_prs as backfill
+
+
+class BackfillTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.base = self.root / "current"
+        self.module = "Conjectures.Demo.One"
+        self.path = "lean/Conjectures/Demo/One.lean"
+        proof = b"verified source\n"
+        self.digest = hashlib.sha256(proof).hexdigest()
+        self.blob = backfill.git_blob(proof)
+        file = self.base / self.path
+        file.parent.mkdir(parents=True)
+        file.write_bytes(proof)
+        (self.base / "research").mkdir()
+        task = {"id": "L-one", "module": self.module, "file": self.path}
+        (self.base / "research/gaps.json").write_text(json.dumps({"gaps": [task]}))
+        (self.base / "research/problems.json").write_text("{}")
+        (self.base / "verified-imports.json").write_text(json.dumps({self.module: self.digest}))
+        self.db = self.root / "deliveries.db"
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.executescript("""
+                CREATE TABLE proof_merges (job_id, state);
+                CREATE TABLE desk_runs (job_id, run_id);
+                CREATE TABLE desk_outbox (run, attempt, delivered, payload);
+            """)
+        self.tree = {self.path: {"type": "blob", "mode": "100644", "sha": self.blob}}
+        self.main_sha = "c" * 40
+        self.head = "d" * 40
+        self.file_sha = self.blob
+        self.pr = {"number": 11, "head": {"sha": self.head}, "state": "open", "draft": False,
+                   "base": {"ref": "main", "repo": {"full_name": backfill.REPO[7:]}},
+                   "user": {"login": "Alice"}, "changed_files": 1}
+        self.app = Mock()
+        self.app.request.side_effect = self.github
+
+    def github(self, method, path, *args):
+        if path.endswith("/git/ref/heads/main"):
+            return {"object": {"sha": self.main_sha}}
+        if path.endswith("/git/commits/" + self.main_sha):
+            return {"sha": self.main_sha, "tree": {"sha": "f"*40}}
+        if "/git/trees/" in path:
+            return {"sha": "f"*40, "truncated": False,
+                    "tree": [dict(entry, path=path) for path, entry in self.tree.items()]}
+        if "/pulls?" in path:
+            return [self.pr]
+        if "/pulls/11/files?" in path:
+            return [{"filename": self.path, "sha": self.file_sha, "status": "added"}]
+        if method == "GET" and path.endswith("/pulls/11"):
+            return self.pr
+        if "/contents/" in path:
+            return {"type": "file", "sha": self.tree[self.path]["sha"]}
+        if method == "GET" and "/comments?" in path:
+            return []
+        if method == "POST" and path.endswith("/comments"):
+            return {"id": 1}
+        if method == "PATCH" and path.endswith("/pulls/11"):
+            self.pr["state"] = args[0]["state"]
+            return self.pr
+        self.fail((method, path, args))
+
+    def run_cli(self, *args):
+        secret = self.root / "secret"
+        secret.write_bytes(b"test")
+        argv = ["reconcile", "--store", str(self.root), "--database", str(self.db), "--private-key", "test",
+                "--desk-url", "https://desk", "--desk-secret-file", str(secret), *args]
+        output = io.StringIO()
+        with patch.object(sys, "argv", argv), patch.object(backfill, "GitHubApp", return_value=self.app) as auth:
+            with redirect_stdout(output):
+                backfill.main()
+        self.assertEqual(auth.call_args.kwargs["permissions"]["pull_requests"],
+                         "write" if "--apply-plan" in args else "read")
+        return [json.loads(line) for line in output.getvalue().splitlines()]
+
+    def test_preview_requires_both_main_and_verified_snapshot(self):
+        row, = self.run_cli()
+        self.assertEqual((row["result"], row["evidence"], row["run"]), ("would close", "identical verified file", 0))
+        self.tree[self.path]["sha"] = "e" * 40
+        self.assertIn("no verified publication", self.run_cli()[0]["result"])
+        self.tree[self.path]["sha"] = self.blob
+        (self.base / self.path).write_bytes(b"changed")
+        self.assertIn("no verified publication", self.run_cli()[0]["result"])
+        self.assertTrue(all(c.args[0] == "GET" for c in self.app.request.call_args_list))
+
+    @unittest.skipUnless(os.name == "posix", "the controller uses a POSIX writer lock")
+    def test_reviewed_apply_rechecks_head_publication_and_rerun(self):
+        row, = self.run_cli()
+        plan = self.root / "plan.jsonl"
+        plan.write_text(json.dumps(row))
+        self.pr["head"]["sha"] = "1" * 40
+        self.assertEqual(self.run_cli("--apply-plan", str(plan))[0]["result"], "closed or changed")
+        self.pr["head"]["sha"] = self.head
+        plan.write_text(json.dumps(dict(row, blob="0"*40)))
+        self.assertIn("changed since preview", self.run_cli("--apply-plan", str(plan))[0]["result"])
+        self.assertTrue(all(c.args[0] == "GET" for c in self.app.request.call_args_list))
+        plan.write_text(json.dumps(row))
+        self.assertEqual(self.run_cli("--apply-plan", str(plan))[0]["result"], "closed")
+        self.assertEqual(self.run_cli("--apply-plan", str(plan))[0]["result"], "closed or changed")
+        self.assertEqual([c.args[0] for c in self.app.request.call_args_list if c.args[0] != "GET"], ["POST", "PATCH"])
+
+    def test_different_bytes_need_published_run_and_desk_match(self):
+        self.file_sha = "a" * 40
+        self.assertIn("no matching registered", self.run_cli()[0]["result"])
+        record = {"kind": "prove", "verdict": "ACCEPTED", "lemma_id": "L-one", "run_id": 31,
+                  "manifest": {"rests_on": [{"module": self.module, "sha256": self.digest}]}}
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("INSERT INTO proof_merges VALUES (2, 'merged')")
+            db.execute("INSERT INTO desk_runs VALUES (2, 31)")
+            db.execute("INSERT INTO desk_outbox VALUES (31, 1, 1, ?)", (json.dumps(record),))
+        sibling = {"pr": 11, "head": self.head, "handle": "alice", "accepted": 0, "checking": 0, "cursor": 2}
+        with patch.object(backfill, "siblings", return_value=[sibling]):
+            self.assertEqual(self.run_cli()[0]["evidence"], "registered frozen proposition")
+            sibling["accepted"] = 1
+            self.assertIn("distinct accepted", self.run_cli()[0]["result"])
+            sibling["checking"] = 1
+            self.assertEqual(self.run_cli()[0]["result"], "checking")
+            sibling["handle"] = "other"
+            self.assertIn("no matching registered", self.run_cli()[0]["result"])
+
+    def test_pagination_and_resume(self):
+        app = Mock()
+        app.request.side_effect = [
+            [dict(self.pr, number=n) for n in range(1, 101)], [dict(self.pr, number=102)]]
+        self.assertEqual([r["pr"] for r in backfill.open_heads(app, 99)], [100, 102])
+        self.assertIn("page=2", app.request.call_args.args[1])
+        plan = self.root / "plan.jsonl"
+        rows = [{"pr": n, "head": self.head, "result": "would close" if n != 12 else "checking"}
+                for n in (11, 12, 15)]
+        plan.write_text("\n".join(map(json.dumps, rows)))
+        self.assertEqual(list(backfill.read_plan(plan, 11)), [rows[-1]])
