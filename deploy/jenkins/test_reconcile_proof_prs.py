@@ -90,6 +90,7 @@ class BackfillTests(unittest.TestCase):
     def test_preview_requires_both_main_and_verified_snapshot(self):
         row, = self.run_cli()
         self.assertEqual((row["result"], row["evidence"], row["run"]), ("would close", "identical verified file", 0))
+        self.assertNotIn("verdict", row)
         self.tree[self.path]["sha"] = "e" * 40
         self.assertIn("no verified publication", self.run_cli()[0]["result"])
         self.tree[self.path]["sha"] = self.blob
@@ -112,6 +113,8 @@ class BackfillTests(unittest.TestCase):
         self.assertEqual(self.run_cli("--apply-plan", str(plan))[0]["result"], "closed")
         self.assertEqual(self.run_cli("--apply-plan", str(plan))[0]["result"], "closed or changed")
         self.assertEqual([c.args[0] for c in self.app.request.call_args_list if c.args[0] != "GET"], ["POST", "PATCH"])
+        body, = [c.args[2]["body"] for c in self.app.request.call_args_list if c.args[0] == "POST"]
+        self.assertNotIn("also accepted", body)
 
     def test_different_bytes_need_published_run_and_desk_match(self):
         self.file_sha = "a" * 40
@@ -126,7 +129,8 @@ class BackfillTests(unittest.TestCase):
         with patch.object(backfill, "siblings", return_value=[sibling]):
             self.assertEqual(self.run_cli()[0]["evidence"], "registered frozen proposition")
             sibling["accepted"] = 1
-            self.assertIn("distinct accepted", self.run_cli()[0]["result"])
+            row, = self.run_cli()
+            self.assertEqual((row["result"], row["verdict"]), ("would close", "ACCEPTED"))
             sibling["checking"] = 1
             self.assertEqual(self.run_cli()[0]["result"], "checking")
             sibling["handle"] = "other"

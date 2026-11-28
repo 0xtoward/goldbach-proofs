@@ -40,7 +40,7 @@ backfill=(python3 -B /opt/goldbach-ci/controller/reconcile_proof_prs.py
   --store /opt/goldbach-ci/proof-bases --private-key /etc/goldbach-ci/github-app.pem
   --desk-url https://www.movan.tech/goldbach/api/desk --desk-secret-file /etc/goldbach-ci/desk-secret)
 "${backfill[@]}" --limit 25 > preview.jsonl
-jq -c 'select(.result == "would close") | {pr,head,gap,path,evidence}' preview.jsonl
+jq -c 'select(.result == "would close") | {pr,head,gap,path,evidence,verdict}' preview.jsonl
 ```
 
 核对候选的 PR、head 和证明路径。从原始预览中保留同意关闭的完整行，再按小批次执行，例如先处理编号最小的五项。将命令输出保存为操作记录。
@@ -52,7 +52,7 @@ jq -c 'select(.result == "would close")' preview.jsonl > reviewed.jsonl
 
 两种模式均可用 `--after-pr N` 从编号 N 之后续跑。每一批使用新的输出文件。限流或中断后按最后输出的 PR 编号续跑，也可以重放同一份清单。执行时重新读取 PR、当前主分支和裁决记录，共用增量工作器的关闭检查、留言去重和写锁。
 
-仅新增一个文件且内容与受信快照和 `main` 的已核验证明完全一致的历史 PR，可以按内容确认重复。内容不同的提交需要已发布的正式裁决和 Desk 中匹配同一冻结命题、作者及 head 的登记。已独立通过的不同证明和正在核验的登记保留。迁移过路径的旧提交会列为人工复核，可用 `tools/migrations/catalogue-crosswalk.py` 核对。
+仅新增一个文件且内容与受信快照和 `main` 的已核验证明完全一致的历史 PR，可以按内容确认重复。内容不同的提交需要已发布的正式裁决和 Desk 中匹配同一冻结命题、作者及 head 的登记。如果该提交也已独立通过，预览会列出 `verdict: ACCEPTED`，执行时会留言确认其核验结果并关闭 PR。正在核验的提交可在完成后重跑。迁移过路径的旧提交会列为人工复核，可用 `tools/migrations/catalogue-crosswalk.py` 核对。
 
 ## 故障处理
 

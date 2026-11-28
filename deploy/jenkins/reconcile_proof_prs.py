@@ -144,18 +144,22 @@ def examine(app, index, lookup, row, *, apply):
             if sibling:
                 publication = candidate
                 break
-    if files[0]["sha"] == publication.blob:
+    identical = files[0]["sha"] == publication.blob
+    if identical:
         evidence = "identical verified file"
-        # For pre-Desk duplicates the shared closer must independently require identical bytes.
-        sibling = dict(sibling or {"pr": number, "head": head, "handle": handle, "checking": False}, accepted=True)
+        if sibling is None:
+            sibling = {"pr": number, "head": head, "handle": handle, "checking": False, "accepted": False}
     elif sibling:
         evidence = "registered frozen proposition"
     else:
         return output | {"result": "review: no matching registered submission"}
     output.update(gap=publication.gap, run=publication.run, blob=publication.blob, evidence=evidence)
+    if sibling["accepted"]:
+        output["verdict"] = "ACCEPTED"
     if apply and any(row.get(field) != output[field] for field in ("path", "gap", "run", "blob", "evidence")):
         return output | {"result": "review: publication or evidence changed since preview"}
-    return output | {"result": reconcile_one(app, publication, sibling, apply=apply)}
+    result = reconcile_one(app, publication, sibling, apply=apply, require_identical=identical)
+    return output | {"result": result}
 
 
 def main():
