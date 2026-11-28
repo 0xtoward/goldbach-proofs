@@ -62,6 +62,27 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(result["gap"]["id"], GAPS[2]["id"])
         self.assertEqual(self.request("claim", {"handle": "bob", "gap": GAPS[0]["id"]})[0], 201)
 
+    def test_sibling_lookup_uses_frozen_prove_leases_and_requires_signature(self):
+        gap = GAPS[0]["id"]
+        with self.desk.transaction(write=True) as conn:
+            for i, (pr, kind, statement, verdict) in enumerate([
+                (10, "prove", "frozen", "ACCEPTED"), (11, "prove", "frozen", None),
+                (12, "prove", "old", None), (13, "cut", "frozen", None),
+                (0, "prove", "frozen", None), (14, "prove", "frozen", "ACCEPTED"),
+            ], 1):
+                conn.execute("""INSERT INTO goldbach_leases
+                    (token_hash,gap,handle,ip_key,statement_sha256,claimed_at,expires_at,
+                     absolute_expires_at,pr,head,run_id,kind,verdict)
+                    VALUES (?,?,?,?,?,1,2,2,?,?,?,?,?)""",
+                    (str(i), gap, "author", "ip", statement, pr, str(i)*40, i, kind, verdict))
+        body = {"gap": gap, "run_id": 1}
+        self.assertEqual(self.request("proof-siblings", body)[0], 401)
+        code, response = self.request("proof-siblings", body, sign=True)
+        self.assertEqual(code, 200)
+        self.assertEqual([(s["pr"], s["accepted"]) for s in response["siblings"]], [(11, 0), (14, 1)])
+        after = response["siblings"][-1]["cursor"]
+        self.assertEqual(self.request("proof-siblings", body | {"after": after}, sign=True)[1], {"siblings": []})
+
     def test_closing_new_claims_honors_an_existing_lease(self):
         token = self.claim()
         gap = GAPS[0] | {"parallel": True, "challenge_only": True, "claims_closed": True}

@@ -1147,6 +1147,8 @@ class Desk:
                 conn.execute("ALTER TABLE goldbach_leases ADD COLUMN agent_reported INTEGER NOT NULL DEFAULT 0")
 
             conn.execute("CREATE INDEX IF NOT EXISTS lease_target_module ON goldbach_leases(target_module)")
+            conn.execute("CREATE INDEX IF NOT EXISTS lease_pr_head ON goldbach_leases(pr, head) WHERE pr>0")
+            conn.execute("CREATE INDEX IF NOT EXISTS lease_gap_proof ON goldbach_leases(gap, statement_sha256, kind) WHERE pr>0")
             if "points" not in columns:
                 conn.execute("ALTER TABLE goldbach_leases ADD COLUMN points INTEGER")
             if "github_uid" not in columns:
@@ -2089,6 +2091,28 @@ class Desk:
                              [(now, row["token_hash"]) for row in rows])
             return 200, {"pending": [{key: row[key] for key in ("pr", "head", "handle", "gap")} for row in rows]}
 
+    def proof_siblings(self, body, supplied, raw_body):
+        """Return public submissions bound to the winner's exact frozen proposition."""
+        if not self.signed(supplied, raw_body):
+            return error(401, "invalid_signature")
+        run, gap, after = body.get("run_id"), body.get("gap"), body.get("after", 0)
+        if not positive_id(run) or not isinstance(gap, str) or type(after) is not int or after < 0:
+            return error(400, "invalid_publication")
+        with self.transaction() as conn:
+            rows = conn.execute("""
+                SELECT s.rowid AS cursor, s.pr, s.head, s.handle,
+                       EXISTS(SELECT 1 FROM goldbach_leases a WHERE a.pr=s.pr AND a.pr>0
+                              AND a.verdict='ACCEPTED') AS accepted,
+                       EXISTS(SELECT 1 FROM goldbach_leases a WHERE a.pr=s.pr AND a.pr>0
+                              AND a.head=s.head AND a.run_id IS NOT NULL AND a.finished_at IS NULL) AS checking
+                FROM goldbach_leases w JOIN goldbach_leases s
+                  ON s.gap=w.gap AND s.statement_sha256=w.statement_sha256 AND s.kind=w.kind
+                WHERE w.run_id=? AND w.gap=? AND w.kind='prove' AND w.verdict='ACCEPTED'
+                  AND s.pr>0 AND s.pr!=w.pr AND s.rowid>?
+                ORDER BY s.rowid LIMIT 20
+            """, (run, gap, after)).fetchall()
+            return 200, {"siblings": [dict(row) for row in rows]}
+
     def authorize(self, body, supplied, raw_body, now):
         if not self.signed(supplied, raw_body):
             return error(401, "invalid_signature")
@@ -2418,6 +2442,8 @@ class Desk:
             return self.pending(now)
         if path == "/api/desk/authorize":
             return self.authorize(body, headers.get("X-Goldbach-Signature", ""), raw_body, now)
+        if path == "/api/desk/proof-siblings":
+            return self.proof_siblings(body, headers.get("X-Goldbach-Signature", ""), raw_body)
         if path == "/api/desk/kernel-verified":
             return self.kernel_verified(body, headers.get("X-Goldbach-Signature", ""), raw_body, now)
         if path == "/api/desk/diagnostic":

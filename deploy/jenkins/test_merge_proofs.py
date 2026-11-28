@@ -26,7 +26,7 @@ class MergeProofTests(unittest.TestCase):
         (research / "gaps.json").write_text(json.dumps({"gaps": [gap]}))
         (research / "problems.json").write_text("{}")
         self.record = {
-            "lemma_id": gap["id"], "head_sha": self.head, "verdict": "ACCEPTED",
+            "lemma_id": gap["id"], "head_sha": self.head, "verdict": "ACCEPTED", "run_id": 1,
             "manifest": {"rests_on": [
                 {"module": self.module, "sha256": hashlib.sha256(self.proof).hexdigest()},
             ], "defs": []},
@@ -120,6 +120,7 @@ class MergeProofTests(unittest.TestCase):
             drain(db, Mock(), store, 1)
             drain(db, Mock(), store, 1)
         self.assertEqual(action.call_count, 1)
+        self.assertEqual(db.execute("SELECT job_id FROM proof_sibling_queue").fetchall(), [(1,)])
         self.assertEqual(action.call_args.args[1], 51)
         publish.assert_called_once_with(store, self.base, self.merged, self.file, self.proof)
 
