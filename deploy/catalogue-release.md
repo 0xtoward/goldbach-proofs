@@ -32,25 +32,23 @@ Jenkins 在 `/var/cache/goldbach-lean-deps` 复用社区依赖的 `.olean`。缓
 
 ## 分批清理历史证明 PR
 
-在 Jenkins 控制器手动运行 `reconcile_proof_prs.py`。先部署同题关闭工作器的 Python 模块和 Desk 的签名查询接口。预览使用只读的 GitHub 安装令牌和只读的 CI 数据库，按 PR 编号从小到大，每个 PR 输出一行 JSON。以下命令在 Bash 下运行。
+SSH 到运行 Goldbach CI 的服务器上。部署本脚本、同题关闭工作器和 Desk 签名查询接口后，用 CI 运维账号执行：
 
 ```bash
-backfill=(python3 -B /opt/goldbach-ci/controller/reconcile_proof_prs.py
-  --database /var/lib/goldbach-ci-webhook/deliveries.db
-  --store /opt/goldbach-ci/proof-bases --private-key /etc/goldbach-ci/github-app.pem
-  --desk-url https://www.movan.tech/goldbach/api/desk --desk-secret-file /etc/goldbach-ci/desk-secret)
-"${backfill[@]}" --limit 25 > preview.jsonl
-jq -c 'select(.result == "would close") | {pr,head,gap,path,evidence,verdict}' preview.jsonl
+python3 /opt/goldbach-ci/controller/reconcile_proof_prs.py
 ```
 
-核对候选的 PR、head 和证明路径。从原始预览中保留同意关闭的完整行，再按小批次执行，例如先处理编号最小的五项。将命令输出保存为操作记录。
+脚本使用服务器上已有的配置，扫描全部开放的主分支 PR，列出将关闭的编号。看完后输入 `y` 批量执行，直接回车取消。执行前会重新核对提交和已发布证明。只想看一条时，在命令末尾加 `--pr 3953`。
+
+需要留档或分批执行时，可将预览重定向到文件。此时默认只读，每批 25 个 PR。核对清单后，保留同意关闭的完整 JSON 行，再单独执行：
 
 ```bash
-jq -c 'select(.result == "would close")' preview.jsonl > reviewed.jsonl
-"${backfill[@]}" --apply-plan reviewed.jsonl --limit 5 > applied.jsonl
+python3 /opt/goldbach-ci/controller/reconcile_proof_prs.py --limit 25 > preview.jsonl
+# 审阅 preview.jsonl 后运行，最多处理其中五个 would close 候选
+python3 /opt/goldbach-ci/controller/reconcile_proof_prs.py --apply-plan preview.jsonl --limit 5 > applied.jsonl
 ```
 
-两种模式均可用 `--after-pr N` 从编号 N 之后续跑。每一批使用新的输出文件。限流或中断后按最后输出的 PR 编号续跑，也可以重放同一份清单。执行时重新读取 PR、当前主分支和裁决记录，共用增量工作器的关闭检查、留言去重和写锁。
+批处理可用 `--after-pr N` 从编号 N 之后续跑，每一批使用新的输出文件。GitHub 限流时脚本会等待并重试。中断后可以重放同一份清单。实际关闭共用增量工作器的检查、留言去重和写锁。
 
 仅新增一个文件且内容与受信快照和 `main` 的已核验证明完全一致的历史 PR，可以按内容确认重复。内容不同的提交需要已发布的正式裁决和 Desk 中匹配同一冻结命题、作者及 head 的登记。如果该提交也已独立通过，预览会列出 `verdict: ACCEPTED`，执行时会留言确认其核验结果并关闭 PR。正在核验的提交可在完成后重跑。迁移过路径的旧提交会列为人工复核，可用 `tools/migrations/catalogue-crosswalk.py` 核对。
 

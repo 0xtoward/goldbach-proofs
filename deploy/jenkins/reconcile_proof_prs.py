@@ -1,10 +1,12 @@
-"""Preview historical competing proof PRs, or apply a reviewed JSONL preview on the controller."""
+"""Scan historical proof PRs on the CI server. In a terminal, confirm once to close the listed PRs."""
 
 import argparse
 import hashlib
 import json
 import re
 import sqlite3
+import sys
+import time
 from collections import defaultdict
 from contextlib import closing, nullcontext
 from functools import lru_cache
@@ -12,7 +14,7 @@ from itertools import islice
 from pathlib import Path
 from urllib.error import HTTPError
 
-from github_app import GitHubApp
+from github_app import GitHubApp, RateLimited
 from github_revision import REPO, SHA, pull_request
 from merge_proofs import git_blob, revision_tree
 from proof_siblings import Publication, reconcile_one, siblings, writer_lock
@@ -74,7 +76,8 @@ def publications(db, base, app):
 def open_heads(app, after):
     page = 1
     while True:
-        batch = app.request("GET", f"{REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100&page={page}")
+        url = f"{REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100&page={page}"
+        batch = wait_for_quota(app.request, "GET", url)
         for item in batch:
             if item["number"] > after:
                 yield {"pr": item["number"], "head": item["head"]["sha"]}
@@ -113,14 +116,16 @@ def registered_siblings(url, secret, publication):
 
 
 def examine(app, index, lookup, row, *, apply):
-    number, head = row["pr"], row["head"]
-    output = {"pr": number, "head": head}
+    number = row["pr"]
+    output = {"pr": number}
     try:
         pr = pull_request(app, number)
     except HTTPError as error:
         if error.code in (404, 410):
-            return output | {"result": "unavailable"}
+            return output | {"head": row.get("head"), "result": "unavailable"}
         raise
+    head = row["head"] if apply else row.get("head", pr["head"]["sha"])
+    output["head"] = head
     if pr["state"] != "open" or pr["head"]["sha"] != head:
         return output | {"result": "closed or changed"}
     if pr["draft"] or pr["changed_files"] != 1 or pr["base"]["ref"] != "main":
@@ -162,36 +167,87 @@ def examine(app, index, lookup, row, *, apply):
     return output | {"result": result}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database", type=Path, required=True)
-    parser.add_argument("--store", type=Path, required=True)
-    parser.add_argument("--private-key", required=True)
-    parser.add_argument("--desk-url", required=True)
-    parser.add_argument("--desk-secret-file", type=Path, required=True)
-    parser.add_argument("--after-pr", type=int, default=0, help="skip PR numbers up to and including this one")
-    parser.add_argument("--limit", type=int, default=25, help="maximum input PRs for this invocation (default 25)")
-    parser.add_argument("--apply-plan", type=Path, help="only act on reviewed 'would close' rows from this JSONL file")
-    args = parser.parse_args()
-    if args.after_pr < 0 or args.limit < 1:
-        parser.error("expected --after-pr >= 0 and --limit >= 1")
-    apply = args.apply_plan is not None
+def wait_for_quota(operation, *args):
+    while True:
+        try:
+            return operation(*args)
+        except RateLimited as error:
+            delay = max(1, error.retry_at - int(time.time()))
+            print(f"GitHub 限流，{delay} 秒后自动继续。", file=sys.stderr, flush=True)
+            time.sleep(delay)
+
+
+def process(args, rows, limit, *, apply):
     app = GitHubApp(args.private_key, request_interval=0.35,
                     permissions={"contents": "read", "pull_requests": "write" if apply else "read"})
     secret = args.desk_secret_file.read_bytes().strip()
     with closing(sqlite3.connect(args.database.resolve().as_uri() + "?mode=ro", uri=True, timeout=15)) as db:
-        index = publications(db, (args.store / "current").resolve(strict=True), app)
-    inputs = read_plan(args.apply_plan, args.after_pr) if apply else open_heads(app, args.after_pr)
-    batch = list(islice(inputs, args.limit))
+        index = wait_for_quota(publications, db, (args.store / "current").resolve(strict=True), app)
+    if rows is None:
+        rows = open_heads(app, args.after_pr)
+    batch = list(islice(rows, limit))
 
     # A preview can reuse Desk pages. Each write must consult the current Desk state.
     @lru_cache(maxsize=0 if apply else 64)
     def lookup(publication):
         return registered_siblings(args.desk_url, secret, publication)
 
-    for row in batch:
+    def check(row):
         with writer_lock(args.database.resolve().parent) if apply else nullcontext():
-            print(json.dumps(examine(app, index, lookup, row, apply=apply)), flush=True)
+            return examine(app, index, lookup, row, apply=apply)
+
+    for row in batch:
+        # After a rate limit, release the lock and revalidate before attempting any write.
+        yield wait_for_quota(check, row)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument("--database", type=Path, default=Path("/var/lib/goldbach-ci-webhook/deliveries.db"), help="CI database")
+    parser.add_argument("--store", type=Path, default=Path("/opt/goldbach-ci/proof-bases"), help="verified proof store")
+    parser.add_argument("--private-key", default="/etc/goldbach-ci/github-app.pem", help="GitHub App key")
+    parser.add_argument("--desk-url", default="https://www.movan.tech/goldbach/api/desk", help="Desk endpoint")
+    parser.add_argument("--desk-secret-file", type=Path, default=Path("/etc/goldbach-ci/desk-secret"), help="Desk signing key")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--pr", type=int, help="inspect exactly one PR number")
+    mode.add_argument("--apply-plan", type=Path, help="apply reviewed 'would close' rows from a JSONL file")
+    parser.add_argument("--after-pr", type=int, default=0, help="skip up to this PR number in a batch")
+    parser.add_argument("--limit", type=int, help="maximum PRs (all in interactive mode, otherwise 25)")
+    args = parser.parse_args()
+    if args.after_pr < 0 or (args.limit is not None and args.limit < 1):
+        parser.error("expected --after-pr >= 0 and --limit >= 1")
+    if args.pr is not None and (args.pr < 1 or args.after_pr):
+        parser.error("--pr requires a positive number and cannot be combined with --after-pr")
+    interactive = args.apply_plan is None and sys.stdin.isatty() and sys.stdout.isatty()
+    limit = args.limit if args.limit is not None or interactive else 25
+    if args.apply_plan is not None:
+        rows = read_plan(args.apply_plan, args.after_pr)
+        for result in process(args, rows, limit, apply=True):
+            print(json.dumps(result), flush=True)
+        return
+
+    rows = [{"pr": args.pr}] if args.pr is not None else None
+    candidates = []
+    if interactive:
+        print("正在扫描证明 PR，以下为预览。", flush=True)
+    for result in process(args, rows, limit, apply=False):
+        if interactive:
+            print(f"#{result['pr']}  {result['result']}  {result.get('gap', '')}  {result.get('verdict', '')}".rstrip(),
+                  flush=True)
+            if result["result"] == "would close":
+                candidates.append(result)
+        else:
+            print(json.dumps(result), flush=True)
+    if interactive and candidates:
+        print("将关闭：" + ", ".join(f"#{row['pr']}" for row in candidates))
+        print(f"确认关闭以上 {len(candidates)} 个 PR？[y/N] ", end="", flush=True)
+        if sys.stdin.readline().strip().lower() in {"y", "yes"}:
+            for result in process(args, candidates, None, apply=True):
+                print(f"#{result['pr']}  {result['result']}", flush=True)
+        else:
+            print("已取消。")
+    elif interactive:
+        print("没有需要关闭的 PR。")
 
 
 if __name__ == "__main__":

@@ -74,18 +74,58 @@ class BackfillTests(unittest.TestCase):
             return self.pr
         self.fail((method, path, args))
 
-    def run_cli(self, *args):
+    def run_cli(self, *args, reply=None):
         secret = self.root / "secret"
         secret.write_bytes(b"test")
         argv = ["reconcile", "--store", str(self.root), "--database", str(self.db), "--private-key", "test",
                 "--desk-url", "https://desk", "--desk-secret-file", str(secret), *args]
         output = io.StringIO()
+        terminal_input = io.StringIO(reply or "")
+        terminal_input.isatty = output.isatty = lambda: reply is not None
         with patch.object(sys, "argv", argv), patch.object(backfill, "GitHubApp", return_value=self.app) as auth:
-            with redirect_stdout(output):
+            with patch.object(sys, "stdin", terminal_input), redirect_stdout(output):
                 backfill.main()
+        if reply is not None:
+            return output.getvalue(), [call.kwargs["permissions"]["pull_requests"] for call in auth.call_args_list]
         self.assertEqual(auth.call_args.kwargs["permissions"]["pull_requests"],
                          "write" if "--apply-plan" in args else "read")
         return [json.loads(line) for line in output.getvalue().splitlines()]
+
+    def test_exact_pr_preview_and_cancel(self):
+        row, = self.run_cli("--pr", "11")
+        self.assertEqual((row["pr"], row["result"]), (11, "would close"))
+        output, permissions = self.run_cli("--pr", "11", reply="\n")
+        self.assertIn("已取消", output)
+        self.assertEqual(permissions, ["read"])
+        self.assertTrue(all(c.args[0] == "GET" and "/pulls?" not in c.args[1]
+                            for c in self.app.request.call_args_list))
+
+    @unittest.skipUnless(os.name == "posix", "the controller uses a POSIX writer lock")
+    def test_terminal_confirmation_revalidates_and_closes(self):
+        output, permissions = self.run_cli(reply="y\n")
+        self.assertEqual(permissions, ["read", "write"])
+        self.assertIn("#11  would close", output)
+        self.assertIn("#11  closed", output)
+        self.assertEqual(self.pr["state"], "closed")
+
+    def test_no_arguments_on_ci_previews_the_entire_backlog_and_requires_confirmation(self):
+        source, output = io.StringIO(""), io.StringIO()
+        source.isatty = output.isatty = lambda: True
+        with patch.object(sys, "argv", ["reconcile_proof_prs.py"]), patch.object(sys, "stdin", source), redirect_stdout(output):
+            with patch.object(backfill, "process", return_value=[{"pr": 8, "result": "would close"}]) as process:
+                backfill.main()
+        process.assert_called_once()
+        args, rows, limit = process.call_args.args
+        self.assertIsNone(rows)
+        self.assertIsNone(limit)
+        self.assertFalse(process.call_args.kwargs["apply"])
+        self.assertEqual(args.database, Path("/var/lib/goldbach-ci-webhook/deliveries.db"))
+
+    def test_rate_limit_retries_after_cooldown(self):
+        operation = Mock(side_effect=[backfill.RateLimited(105), "ok"])
+        with patch.object(backfill.time, "time", return_value=100), patch.object(backfill.time, "sleep") as sleep:
+            self.assertEqual(backfill.wait_for_quota(operation), "ok")
+        sleep.assert_called_once_with(5)
 
     def test_preview_requires_both_main_and_verified_snapshot(self):
         row, = self.run_cli()
