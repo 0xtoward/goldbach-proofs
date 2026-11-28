@@ -30,6 +30,28 @@ Jenkins 在 `/var/cache/goldbach-lean-deps` 复用社区依赖的 `.olean`。缓
 
 合并工作器会同步生产任务台报告的目录版本。只同步已进入 main、且获同一个 GitHub App 的正式目录发布检查通过的提交。若该提交需要更换 Lean 工具链、锁文件或核验器，需先准备相应的 Jenkins 受信基线。
 
+## 分批清理历史证明 PR
+
+SSH 到运行 Goldbach CI 的服务器上。部署本脚本、同题关闭工作器和 Desk 签名查询接口后，用 CI 运维账号执行：
+
+```bash
+python3 /opt/goldbach-ci/controller/reconcile_proof_prs.py
+```
+
+脚本使用服务器上已有的配置，扫描全部开放的主分支 PR，列出将关闭的编号。看完后输入 `y` 批量执行，直接回车取消。执行前会重新核对提交和已发布证明。只想看一条时，在命令末尾加 `--pr 3953`。
+
+需要留档或分批执行时，可将预览重定向到文件。此时默认只读，每批 25 个 PR。核对清单后，保留同意关闭的完整 JSON 行，再单独执行：
+
+```bash
+python3 /opt/goldbach-ci/controller/reconcile_proof_prs.py --limit 25 > preview.jsonl
+# 审阅 preview.jsonl 后运行，最多处理其中五个 would close 候选
+python3 /opt/goldbach-ci/controller/reconcile_proof_prs.py --apply-plan preview.jsonl --limit 5 > applied.jsonl
+```
+
+批处理可用 `--after-pr N` 从编号 N 之后续跑，每一批使用新的输出文件。GitHub 限流时脚本会等待并重试。中断后可以重放同一份清单。实际关闭共用增量工作器的检查、留言去重和写锁。
+
+仅新增一个文件且内容与受信快照和 `main` 的已核验证明完全一致的历史 PR，可以按内容确认重复。内容不同的提交需要已发布的正式裁决和 Desk 中匹配同一冻结命题、作者及 head 的登记。如果该提交也已独立通过，预览会列出 `verdict: ACCEPTED`，执行时会留言确认其核验结果并关闭 PR。正在核验的提交可在完成后重跑。迁移过路径的旧提交会列为人工复核，可用 `tools/migrations/catalogue-crosswalk.py` 核对。
+
 ## 故障处理
 
 查看 journalctl -u goldbach-catalogue.service，区分身份不符、CI 待完成、清单合并冲突和重载失败。网络错误由下一轮定时器重试。需要人工回滚时先停止 timer 和发布服务，核对旧版本后原子切回 current，重启 goldbach-web 并核对 health。恢复 timer 前在 Git 上创建并审核修复 PR；若队列头仍是有冲突或未获授权的提交，须由管理员明确核对并协调基线。历史记录属于正在提供服务的快照。
