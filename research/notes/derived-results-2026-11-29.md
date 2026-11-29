@@ -15,7 +15,8 @@
 | `lean/Conjectures/Goldbach/RhThetaBound.lean` | RH 下 `θ(x)` 的显式界 | `RhSchoenfeldPsi`, `ExplicitPsiSubTheta` |
 | `lean/Conjectures/Goldbach/BulkDensityQuantitative.lean` | 内窗口中无中央素数对的偶数个数 `≤ C x/(log x)^21`（定量版密度一） | `BulkDensityOne` |
 | `lean/Conjectures/Goldbach/CentralGoldbachDyadic.lean` | 二进区间 `[X,2X)` 上的定量中央哥德巴赫：例外集 `≤ 10·2^22·C·X/(log X)^21` | `BulkDensityQuantitative` |
-| `lean/Conjectures/Goldbach/CentralGoldbachGlobal.lean` | 全局计数：`n ≤ X` 中例外集 `≤ 2K·3^21·X/(log X)^21 + 2√X` | `CentralGoldbachDyadic` |
+| `lean/Conjectures/Goldbach/CentralGoldbachGlobal.lean` | 全局计数：`n ≤ X` 中例外集 `≤ 2K·3^21·X/(log X)^21 + 2√X`，以及吸收 `√X` 后的干净形式 | `CentralGoldbachDyadic` |
+| `lean/Conjectures/Goldbach/GoldbachTuplesDensityOne.lean` | Goldbach `(K+1)`-元组密度一：`n, n+2, …, n+2K` 全为两素数和，例外集五次方 `≤ (K+1)^5·32·(X+2K)^4` | `GoldbachTwinsDensityOne` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -90,6 +91,13 @@
 `four_primes_even`：每个充分大偶数是四个素数之和（`N − 3` 为奇数）。`at_most_four_primes`：
 每个充分大整数是至多四个素数之和。
 
+## 4b. Goldbach 元组密度一（`goldbach_tuples_density_one`）
+
+对每个 `K` 与每个 `X ≥ X₀ + 2K`，`[X, 2X − 2K − 2)` 中除至多
+`(K+1)·32^(1/5)·(X+2K)^(4/5)` 个偶数外，`n, n+2, …, n+2K` 全部是两个素数之和。
+把已核验的 `BinaryShiftExceptionUnion`（经 `goldbach_twins_density_one`）在 `Y = X + 2j`
+（`0 ≤ j ≤ K`）处逐个应用并作并集估计即得；定理以五次方形式陈述以避免实根。
+
 ## 5. 正比例偶数的平衡表示（`balanced_goldbach_positive_proportion`）
 
 存在 `b > 0` 与 `X`，使每个 `x ≥ X` 至少有 `b x` 个偶数 `n ∈ [x, 2x]` 可写成 `n = p + q`，
@@ -127,7 +135,9 @@ axioms `[propext, Classical.choice, Quot.sound]`).
 5. **Balanced representations.** A positive proportion of the even numbers in `[x, 2x]` are sums of
    two primes both lying in the central third `[n/3, 2n/3]`.
 6. **Goldbach twins have density one.** For all but `O(X^(4/5))` even `n ∈ [X, 2X − 2)`, both `n` and
-   `n − 2` are sums of two primes.
+   `n − 2` are sums of two primes; more generally, for every `K` all but
+   `(K+1) · 32^(1/5) · (X + 2K)^(4/5)` even `n ∈ [X, 2X − 2K − 2)` have `n, n + 2, …, n + 2K`
+   all sums of two primes.
 7. **Quantitative central density one.** In the window `[13x/12, 5x/4]` all but `C x / (log x)^21`
    even `n` are sums of two primes both lying in `[n/3, 2n/3]`, with the explicit constant
    `C = 3000000 · 4^39 · 2 · 18432^2 · (2^32)^2`; on the dyadic interval `[X, 2X)` all but
