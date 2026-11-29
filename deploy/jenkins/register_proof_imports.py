@@ -29,8 +29,14 @@ def open_import_pr(app, store, root, repo, revision_tree, git_blob):
     base = (store / "current").resolve(strict=True)
     if not pending_imports(base):
         return
-    refs = app.request("GET", f"{repo}/git/matching-refs/heads/{BRANCH}-")
     owner = repo.split("/")[0]
+    # A pending review PR already carries the accumulated dependencies. Building another one
+    # costs a full main tree fetch and a repository archive repack on every merge round.
+    open_pulls = app.request("GET", f"{repo}/pulls?state=open&base=main&per_page=100")
+    if any((pull.get("head") or {}).get("ref", "").startswith(BRANCH + "-") for pull in open_pulls):
+        logging.info("Waiting for the open proof import PR to be reviewed and merged")
+        return
+    refs = app.request("GET", f"{repo}/git/matching-refs/heads/{BRANCH}-")
     for ref in refs:
         branch = ref["ref"].removeprefix("refs/heads/")
         if app.request("GET", f"{repo}/pulls?state=open&base=main&head={owner}:{branch}"):

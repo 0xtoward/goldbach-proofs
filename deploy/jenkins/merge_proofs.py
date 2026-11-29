@@ -28,7 +28,7 @@ from verdict_manifest import MODULE, PROOF_MODULE, module_path
 
 CONTENTS_WRITE = {"contents": "write", "pull_requests": "read", "checks": "write"}
 TRUST_FILES = ("lean-toolchain", "lake-manifest.json", "lakefile.toml", "CheckLemma.lean")
-BATCH = 4
+BATCH = 16
 CATALOGUES = ("research/gaps.json", "research/problems.json")
 DESK_HEALTH = "https://www.movan.tech/goldbach/health"
 ROOT = Path("/opt/goldbach-ci")
