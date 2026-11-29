@@ -2397,7 +2397,7 @@ class Desk:
                 row = conn.execute("SELECT descriptor FROM cut_tasks WHERE id=?", (gap_id,)).fetchone()
                 if row is None:
                     return
-                gap = {**json.loads(row[0]), "parallel": True}
+                gap = reductions.cut_descriptor(row[0])
             gaps = {gap_id: gap}
             query += " WHERE gap=?"
             params = (gap_id,)

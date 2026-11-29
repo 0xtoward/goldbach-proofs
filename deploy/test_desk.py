@@ -52,6 +52,37 @@ class DeskTests(unittest.TestCase):
         with self.desk.transaction() as conn:
             self.assertEqual(self.desk.claim_counts(conn, START)[first["gap"]["id"]], (19, 1))
 
+    def test_legacy_skirt_cut_resolves_migrated_import(self):
+        task = "L-goldbach-cut-2227bc30cdcedfaeb5f95979"
+        statement = "∀ n : ℕ, n = n"
+        module = "Conjectures.Cuts.Task2227bc30cdcedfaeb5f95979"
+        legacy = "PEqualNP.Outside.L_goldbach_skirt_paired_annulus_kernel"
+        canonical = "Conjectures.Goldbach.SkirtPairedAnnulusKernel"
+        descriptor = {
+            "id": task, "statement": statement, "module": module,
+            "file": "lean/Conjectures/Cuts/Task2227bc30cdcedfaeb5f95979.lean",
+            "imports": [legacy],
+        }
+        stored = json.dumps(descriptor)
+        with self.desk.transaction(write=True) as conn:
+            conn.execute("INSERT INTO cut_tasks VALUES (?, ?)", (task, stored))
+            conn.execute("INSERT INTO reductions VALUES (1, ?, ?, 'live', NULL)",
+                         (GAPS[0]["id"], "Conjectures.Cuts.TestParent"))
+            conn.execute("INSERT INTO cut_premises VALUES (1, 1, ?)", (task,))
+            conn.execute("INSERT INTO goldbach_task_openings VALUES (?, ?)", (task, START))
+            detail = next(self.desk.research_gaps(conn, task))
+        self.assertEqual(detail["imports"], [canonical])
+        self.assertEqual(detail["statement"], statement)
+
+        code, receipt = self.request("claim", {"gap": task, "handle": "legacy-cut-test"})
+        self.assertEqual(code, 201, receipt)
+        self.assertEqual(receipt["gap"]["imports"], [canonical])
+        resolved = self.desk.resolve_module(module)["gap"]
+        self.assertEqual(resolved, {**descriptor, "imports": [canonical], "parallel": True})
+        with self.desk.transaction() as conn:
+            row = conn.execute("SELECT descriptor FROM cut_tasks WHERE id=?", (task,)).fetchone()
+        self.assertEqual(row[0], stored)
+
     def test_challenges_require_explicit_claim(self):
         self.desk.gaps = {g["id"]: {**g, "challenge_only": True} for g in GAPS}
         automatic = {"handle": "alice"}

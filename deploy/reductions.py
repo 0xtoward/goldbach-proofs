@@ -80,8 +80,17 @@ def inactive_tasks(conn):
     """)}
 
 
+def cut_descriptor(data):
+    gap = {**json.loads(data), "parallel": True}
+    # This persisted cut copied the old module name from its parent before the namespace migration.
+    if (gap["id"] == "L-goldbach-cut-2227bc30cdcedfaeb5f95979"
+            and gap.get("imports") == ["PEqualNP.Outside.L_goldbach_skirt_paired_annulus_kernel"]):
+        gap["imports"] = ["Conjectures.Goldbach.SkirtPairedAnnulusKernel"]
+    return gap
+
+
 def catalogue(conn, static):
-    return {**static, **{key: {**json.loads(data), "parallel": True} for key, data in conn.execute(
+    return {**static, **{key: cut_descriptor(data) for key, data in conn.execute(
         "SELECT id,descriptor FROM cut_tasks")}}
 
 
