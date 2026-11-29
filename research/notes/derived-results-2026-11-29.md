@@ -15,6 +15,7 @@
 | `lean/Conjectures/Goldbach/RhThetaBound.lean` | RH 下 `θ(x)` 的显式界 | `RhSchoenfeldPsi`, `ExplicitPsiSubTheta` |
 | `lean/Conjectures/Goldbach/BulkDensityQuantitative.lean` | 内窗口中无中央素数对的偶数个数 `≤ C x/(log x)^21`（定量版密度一） | `BulkDensityOne` |
 | `lean/Conjectures/Goldbach/CentralGoldbachDyadic.lean` | 二进区间 `[X,2X)` 上的定量中央哥德巴赫：例外集 `≤ 10·2^22·C·X/(log X)^21` | `BulkDensityQuantitative` |
+| `lean/Conjectures/Goldbach/CentralGoldbachGlobal.lean` | 全局计数：`n ≤ X` 中例外集 `≤ 2K·3^21·X/(log X)^21 + 2√X` | `CentralGoldbachDyadic` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -65,6 +66,10 @@
 `central_goldbach_dyadic` 把它推广到二进区间：用十个窗口 `x_j = ⌊(12/13)(13/12)^j X⌋`（`0 ≤ j ≤ 9`）
 覆盖 `[X, 2X)`，得到除 `10·2^22·C·X/(log X)^21` 个偶数外，`[X, 2X)` 中每个偶数 `n` 都是两个素数之和，
 且两个素数都在 `[n/3, 2n/3]`。
+
+`central_goldbach_global` 再对二进区间 `[2^j, 2^{j+1})`（`j` 从 `⌈(log₂X)/2⌉` 到 `⌊log₂X⌋`）求和，
+`j` 较小的部分并入 `2√X`，得到全局形式：除至多 `2K·3^21·X/(log X)^21 + 2√X` 个偶数外，
+每个 `n ≤ X` 的偶数都是两个素数之和，且两个素数都在 `[n/3, 2n/3]`，其中 `K = 10·2^22·C`。
 
 ## 3. GRH 下短区间中的 Goldbach 数（`grh_short_interval_goldbach_density`, `grh_goldbach_density_in_progression`）
 
@@ -124,4 +129,5 @@ axioms `[propext, Classical.choice, Quot.sound]`).
 7. **Quantitative central density one.** In the window `[13x/12, 5x/4]` all but `C x / (log x)^21`
    even `n` are sums of two primes both lying in `[n/3, 2n/3]`, with the explicit constant
    `C = 3000000 · 4^39 · 2 · 18432^2 · (2^32)^2`; on the dyadic interval `[X, 2X)` all but
-   `10 · 2^22 · C · X / (log X)^21` even `n` have such a representation.
+   `10 · 2^22 · C · X / (log X)^21` even `n` have such a representation, and globally all but
+   `2 · 10 · 2^22 · 3^21 · C · X / (log X)^21 + 2 √X` even `n ≤ X` do.
