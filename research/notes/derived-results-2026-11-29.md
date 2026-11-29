@@ -11,6 +11,7 @@
 | `lean/Conjectures/Goldbach/GrhShortIntervalGoldbachDensity.lean` | GRH 下短区间 `[N, N+2H)` 与轮模等差数列中 Goldbach 数的显式下界 | `WheelCoarseMean`, `LogCorrelationIff` |
 | `lean/Conjectures/Goldbach/VinogradovFourPrimes.lean` | 充分大偶数是四个素数之和；充分大整数是至多四个素数之和 | `VinogradovThreePrimes` |
 | `lean/Conjectures/Goldbach/BalancedGoldbachPositiveProportion.lean` | 正比例偶数有中央三分区间内的平衡哥德巴赫表示 | `CentralPositiveDensity` |
+| `lean/Conjectures/Goldbach/GoldbachTwinsDensityOne.lean` | 几乎所有偶数 `n` 使 `n` 与 `n−2` 同时为两素数之和，例外集 `≪ X^(4/5)` | `BinaryShiftExceptionUnion` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -65,6 +66,13 @@
 其中 `p`、`q` 为素数且 `n ≤ 3p ≤ 2n`、`n ≤ 3q ≤ 2n`。由 `CentralPositiveDensity` 的中央素数对数权
 正下界直接取出：正的中央卷积给出一个 `p ∈ [n/3, 2n/3]` 使 `n − p` 为素数，于是 `n − p` 也在同一区间。
 
+## 6. Goldbach 孪生对具有密度一（`goldbach_twins_density_one`）
+
+存在 `X₀`，使对每个 `X ≥ X₀`，`[X, 2X − 2)` 中使 `n` 或 `n − 2` 不是两素数之和的偶数 `n` 的个数
+满足 `#^5 ≤ 32 X^4`，即例外集 `≪ X^(4/5)`。把已核验的 `BinaryShiftExceptionUnion`（除 `X^(4/5)` 个偶数外，
+每个 `n − 2^e`、`1 ≤ e ≤ (log₂X)/2` 都是两素数之和）同时用于 `n` 与 `n + 2` 即得：
+几乎所有偶数 `n` 都使 `n` 与 `n − 2` 同时是 Goldbach 数。
+
 ---
 
 ## English
@@ -88,3 +96,5 @@ axioms `[propext, Classical.choice, Quot.sound]`).
    sufficiently large integer is a sum of at most four primes.
 5. **Balanced representations.** A positive proportion of the even numbers in `[x, 2x]` are sums of
    two primes both lying in the central third `[n/3, 2n/3]`.
+6. **Goldbach twins have density one.** For all but `O(X^(4/5))` even `n ∈ [X, 2X − 2)`, both `n` and
+   `n − 2` are sums of two primes.
