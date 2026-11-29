@@ -14,6 +14,7 @@
 | `lean/Conjectures/Goldbach/GoldbachTwinsDensityOne.lean` | 几乎所有偶数 `n` 使 `n` 与 `n−2` 同时为两素数之和，例外集 `≪ X^(4/5)` | `BinaryShiftExceptionUnion` |
 | `lean/Conjectures/Goldbach/RhThetaBound.lean` | RH 下 `θ(x)` 的显式界 | `RhSchoenfeldPsi`, `ExplicitPsiSubTheta` |
 | `lean/Conjectures/Goldbach/BulkDensityQuantitative.lean` | 内窗口中无中央素数对的偶数个数 `≤ C x/(log x)^21`（定量版密度一） | `BulkDensityOne` |
+| `lean/Conjectures/Goldbach/CentralGoldbachDyadic.lean` | 二进区间 `[X,2X)` 上的定量中央哥德巴赫：例外集 `≤ 10·2^22·C·X/(log X)^21` | `BulkDensityQuantitative` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -59,6 +60,10 @@
 `BulkDensityOne` 的证明实际上给出定量界：内窗口 `[13x/12, 5x/4]` 中没有中央素数对的偶数个数至多
 `C x/(log x)^21`，其中 `C = 3000000·4^39·boundC`、`boundC = 2·18432^2·(2^32)^2`。第二条把它改写成
 哥德巴赫语言：除 `C x/(log x)^21` 个偶数外，`[13x/12, 5x/4]` 中每个偶数 `n` 都是两个素数之和，
+且两个素数都在 `[n/3, 2n/3]`。
+
+`central_goldbach_dyadic` 把它推广到二进区间：用十个窗口 `x_j = ⌊(12/13)(13/12)^j X⌋`（`0 ≤ j ≤ 9`）
+覆盖 `[X, 2X)`，得到除 `10·2^22·C·X/(log X)^21` 个偶数外，`[X, 2X)` 中每个偶数 `n` 都是两个素数之和，
 且两个素数都在 `[n/3, 2n/3]`。
 
 ## 3. GRH 下短区间中的 Goldbach 数（`grh_short_interval_goldbach_density`, `grh_goldbach_density_in_progression`）
@@ -118,4 +123,5 @@ axioms `[propext, Classical.choice, Quot.sound]`).
    `n − 2` are sums of two primes.
 7. **Quantitative central density one.** In the window `[13x/12, 5x/4]` all but `C x / (log x)^21`
    even `n` are sums of two primes both lying in `[n/3, 2n/3]`, with the explicit constant
-   `C = 3000000 · 4^39 · 2 · 18432^2 · (2^32)^2`.
+   `C = 3000000 · 4^39 · 2 · 18432^2 · (2^32)^2`; on the dyadic interval `[X, 2X)` all but
+   `10 · 2^22 · C · X / (log X)^21` even `n` have such a representation.
