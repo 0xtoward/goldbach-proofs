@@ -1,0 +1,72 @@
+# 已核验引理的新推论（2026-11-29）
+
+本目录记录 2026-11-29 从仓库已入库的已核验模块直接推出的四条新定理。四个新文件都只依赖已核验模块和 Mathlib，
+在锁定工具链 Lean `v4.36.0`、Mathlib `fc4f59e5` 下通过编译，`#print axioms` 只出现
+`[propext, Classical.choice, Quot.sound]`。
+
+| 文件 | 结论 | 依赖的已核验模块 |
+| --- | --- | --- |
+| `lean/Conjectures/Goldbach/RhLinnikEighteenAllRange.lean` | 二进制桥梁（12 幂与 18 幂）和 RH 下全范围 Linnik–Goldbach | `RhShortIntervalLarge` |
+| `lean/Conjectures/Goldbach/PrimePlusFourFactors.lean` | 无条件 `1+4`：素数在中央三分区间，补数平方自由且至多四个素因子 | `RoughFifthMass`, `RoughFifthSquareError` |
+| `lean/Conjectures/Goldbach/GrhShortIntervalGoldbachDensity.lean` | GRH 下短区间 `[N, N+2H)` 中 Goldbach 数的显式下界 | `WheelCoarseMean`, `LogCorrelationIff` |
+| `lean/Conjectures/Goldbach/VinogradovFourPrimes.lean` | 充分大偶数是四个素数之和；充分大整数是至多四个素数之和 | `VinogradovThreePrimes` |
+
+## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
+
+设 `B = 4·10^18` 是已发表的二元哥德巴赫计算验证端点，并假设每个满足 `4 ≤ n ≤ B` 的偶数都是两个素数之和。
+
+* `linnik_twelve_bridge`：每个偶数 `28 ≤ N ≤ (2^13 − 2)·2^61 + B` 都是两个素数加**恰好 12** 个正指数二幂之和。
+* `linnik_eighteen_bridge`：每个偶数 `40 ≤ N ≤ (2^19 − 2)·2^61 + B` 都是两个素数加**恰好 18** 个正指数二幂之和。
+* `rh_linnik_eighteen`：在黎曼猜想下，每个偶数 `28 ≤ N ≤ ⌊exp 65⌋`（约 `1.7·10^28`）都是两个素数加**至多 18** 个正指数二幂之和。
+
+证明是初等的二进制分解：取 `M = ⌈(N − B)/2^61⌉`，则 `N − M·2^61 ∈ [4, B]` 命中已验证表；
+`M ≤ 2^m − 2` 时 `M` 的二进制重量至多 `m − 1`，再用 `2^k = 2^(k−1) + 2^(k−1)` 补足到恰好 `m − 1` 项。
+超过桥梁上界的部分使用已核验的 `RhShortIntervalLarge`：RH 下每个区间 `(x, x + 123 (log x)^2]`
+含有一个两奇素数之和，故 `N − (p + q)` 为偶数且小于 `2^19`，二进制重量至多 18。
+
+与 2026-11-28 提交稿的定理 3A（GRH 下 `K = 18`，`N ≥ 40`）相比，本定理在 `[28, ⌊exp 65⌋]` 上只假设 RH，
+并把下端点从 40 降到 28；`[28, 40)` 的偶数本身已在验证表内。超过 `⌊exp 65⌋` 的范围仍需 GRH 圆法。
+
+## 2. 无条件 `1+4`（`prime_plus_four_factors`, `prime_plus_four_factors_squarefree`）
+
+存在 `N₀`，使每个偶数 `N ≥ N₀` 都可写成 `N = p + m`，其中 `p` 是素数且 `N/3 < p < 2N/3`，
+`m = N − p > 1`，`m` 的最小素因子 `p_min` 满足 `p_min^5 > N`，并且 `m` 平方自由、`Ω(m) ≤ 4`。
+
+第一条直接取 `RoughFifthMass` 给出的候选（`Ω(m) ≤ 4` 由 `m < p_min^5` 得到，新证明了
+`p_min^Ω(m) ≤ m`）。第二条结合 `RoughFifthSquareError`：取 `z = ⌊N^(1/5)⌋`，带素数平方因子的候选至多
+`N/z = o(N/(log N)^2)`，因此剩下平方自由的候选。
+
+## 3. GRH 下短区间中的 Goldbach 数（`grh_short_interval_goldbach_density`）
+
+假设 GRH。存在 `N₀`，使对每个偶数 `N ≥ N₀` 和每个满足 `N^2 ≤ H^3`、`2H ≤ N` 的 `H`，
+偶数 `N, N + 2, …, N + 2(H − 1)` 中至少 `H / (32 log(2N))` 个是两个素数之和。
+
+取 `WheelCoarseMean` 的 `W = 2` 得 `Σ_{h<H} R(N + 2h) ≥ NH/8`；再用 `θ(m) ≤ (log 4) m` 得到
+`R(m) ≤ (log 4) m log m`，于是非零项个数满足所述下界。`H = ⌈N^(2/3)⌉` 给出
+`[N, N + 2N^(2/3)]` 中 Goldbach 数的正比例（差一个对数因子）下界。
+
+## 4. Vinogradov 定理的四素数推论
+
+`four_primes_even`：每个充分大偶数是四个素数之和（`N − 3` 为奇数）。`at_most_four_primes`：
+每个充分大整数是至多四个素数之和。
+
+---
+
+## English
+
+Four new theorems derived from verified modules only (Lean `v4.36.0`, Mathlib `fc4f59e5`,
+axioms `[propext, Classical.choice, Quot.sound]`).
+
+1. **All-range Linnik–Goldbach.** Assuming the published Goldbach verification up to
+   `B = 4·10^18`: every even `N` in `[28, (2^13 − 2)·2^61 + B]` is a sum of two primes and exactly
+   twelve positive powers of two, every even `N` in `[40, (2^19 − 2)·2^61 + B]` uses exactly eighteen,
+   and under RH every even `N` in `[28, ⌊exp 65⌋]` uses at most eighteen.  This weakens the hypothesis
+   of the 2026-11-28 checkpoint claim (`K = 18` under GRH for `N ≥ 40`) to RH on that range and lowers
+   the lower endpoint to 28.
+2. **Unconditional `1 + 4`.** Every sufficiently large even `N` is `p + m` with `p` prime in the open
+   central third, `m` squarefree, `Ω(m) ≤ 4` and every prime factor of `m` above `N^(1/5)`.
+3. **Goldbach numbers in short intervals under GRH.** For every large even `N` and every `H` with
+   `N^2 ≤ H^3`, `2H ≤ N`, at least `H / (32 log(2N))` of `N, N + 2, …, N + 2(H − 1)` are sums of two
+   primes.
+4. **Four primes.** Every sufficiently large even number is a sum of four primes and every
+   sufficiently large integer is a sum of at most four primes.
