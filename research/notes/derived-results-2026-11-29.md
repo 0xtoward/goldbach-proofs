@@ -36,10 +36,13 @@
 `p_min^Ω(m) ≤ m`）。第二条结合 `RoughFifthSquareError`：取 `z = ⌊N^(1/5)⌋`，带素数平方因子的候选至多
 `N/z = o(N/(log N)^2)`，因此剩下平方自由的候选。
 
-## 3. GRH 下短区间中的 Goldbach 数（`grh_short_interval_goldbach_density`）
+## 3. GRH 下短区间中的 Goldbach 数（`grh_short_interval_goldbach_density`, `grh_goldbach_density_in_progression`）
 
 假设 GRH。存在 `N₀`，使对每个偶数 `N ≥ N₀` 和每个满足 `N^2 ≤ H^3`、`2H ≤ N` 的 `H`，
 偶数 `N, N + 2, …, N + 2(H − 1)` 中至少 `H / (32 log(2N))` 个是两个素数之和。
+更一般地，对任意偶平方自由轮模 `W`（`W^12 ≤ N`、`W·H ≤ N`），等差数列
+`N, N + W, …, N + (H − 1)W` 中至少 `H·W·#U / (64 φ(W)^2 log(2N))` 个是两个素数之和，
+其中 `U` 是模 `W` 的允许剩余类集合（`a` 与 `N + W − a` 均与 `W` 互素）。
 
 取 `WheelCoarseMean` 的 `W = 2` 得 `Σ_{h<H} R(N + 2h) ≥ NH/8`；再用 `θ(m) ≤ (log 4) m` 得到
 `R(m) ≤ (log 4) m log m`，于是非零项个数满足所述下界。`H = ⌈N^(2/3)⌉` 给出
@@ -67,6 +70,7 @@ axioms `[propext, Classical.choice, Quot.sound]`).
    central third, `m` squarefree, `Ω(m) ≤ 4` and every prime factor of `m` above `N^(1/5)`.
 3. **Goldbach numbers in short intervals under GRH.** For every large even `N` and every `H` with
    `N^2 ≤ H^3`, `2H ≤ N`, at least `H / (32 log(2N))` of `N, N + 2, …, N + 2(H − 1)` are sums of two
-   primes.
+   primes; along an even squarefree wheel modulus `W` the same argument gives
+   `H·W·#U / (64 φ(W)^2 log(2N))` Goldbach numbers in `N, N + W, …, N + (H − 1)W`.
 4. **Four primes.** Every sufficiently large even number is a sum of four primes and every
    sufficiently large integer is a sum of at most four primes.

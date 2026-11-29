@@ -194,5 +194,147 @@ theorem grh_short_interval_goldbach_density
   rw [ge_iff_le, div_le_iff₀ (by positivity)]
   linarith
 
+/-- The same statement along an arbitrary even squarefree wheel modulus `W`: under GRH,
+for every large even `N` and every `W`, `H` with `W^12 ≤ N`, `N^2 ≤ H^3` and `W·H ≤ N`,
+at least `H·W·#U / (64 φ(W)^2 log(2N))` of `N, N + W, …, N + (H − 1)W` are sums of two
+primes, where `U` is the set of residue classes `a` mod `W` with `a` and `N + W − a`
+coprime to `W`. -/
+theorem grh_goldbach_density_in_progression
+    (hGRH : ∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (s : ℂ), 0 < s.re → s.re < 1 →
+      DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2) :
+    ∃ N₀ : ℕ, ∀ N W H : ℕ, N₀ ≤ N → Even N → 2 ≤ W → Even W → Squarefree W → W ^ 12 ≤ N →
+      N ^ 2 ≤ H ^ 3 → W * H ≤ N →
+      (((Finset.range H).filter (fun h => ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧
+        p + q = N + h * W)).card : ℝ) ≥
+        (H : ℝ) * (W : ℝ) * (((Finset.range W).filter (fun a => Nat.Coprime a W ∧
+          Nat.Coprime (N + W - a) W)).card : ℝ) /
+          (64 * (Nat.totient W : ℝ) ^ 2 * Real.log (2 * (N : ℝ))) := by
+  obtain ⟨N₀, hW⟩ := WheelCoarseMean hGRH
+  refine ⟨max N₀ 4096, ?_⟩
+  intro N W H hN heven hW2 hWeven hWsq hW12 hH1 hH2
+  have hN0 : N₀ ≤ N := (Nat.le_max_left _ _).trans hN
+  have hN4 : 4096 ≤ N := (Nat.le_max_right _ _).trans hN
+  have hN4R : (4096 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN4
+  have hW' := hW N W H hN0 heven hW2 hWeven hWsq hW12 hH1 hH2
+  have hlog4 : Real.log 4 ≤ 2 := by
+    have h2 : Real.log 4 = 2 * Real.log 2 := by
+      have h4 : (4 : ℝ) = 2 ^ (2 : ℕ) := by norm_num
+      rw [h4, Real.log_pow]
+      push_cast
+      ring
+    have h3 : Real.log 2 ≤ 1 := by
+      have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
+      linarith
+    linarith
+  set M : ℝ := Real.log 4 * (2 * (N : ℝ)) * Real.log (2 * (N : ℝ))
+  have hRle : ∀ h : ℕ, h < H → R (N + h * W) ≤ M := by
+    intro h hh
+    have hhw : h * W ≤ H * W := Nat.mul_le_mul_right W (Nat.le_of_lt hh)
+    have hHW : H * W = W * H := Nat.mul_comm H W
+    have hm : N + h * W ≤ 2 * N := by omega
+    have hm1 : 1 ≤ N + h * W := by omega
+    have h1 := R_le (N + h * W) hm1
+    have h2 : ((N + h * W : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast hm
+    have h3 : Real.log ((N + h * W : ℕ) : ℝ) ≤ Real.log (2 * (N : ℝ)) :=
+      Real.log_le_log (by positivity) h2
+    have h4 : 0 ≤ Real.log ((N + h * W : ℕ) : ℝ) := Real.log_nonneg (by exact_mod_cast hm1)
+    have h5 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+    have h6 : Real.log 4 * ((N + h * W : ℕ) : ℝ) ≤ Real.log 4 * (2 * (N : ℝ)) :=
+      mul_le_mul_of_nonneg_left h2 h5
+    have h7 : Real.log 4 * ((N + h * W : ℕ) : ℝ) * Real.log ((N + h * W : ℕ) : ℝ) ≤
+        Real.log 4 * (2 * (N : ℝ)) * Real.log (2 * (N : ℝ)) :=
+      mul_le_mul h6 h3 h4 (by positivity)
+    linarith [h1, h7]
+  set S := (Finset.range H).filter (fun h => 0 < R (N + h * W))
+  have hsumS : (∑ h ∈ Finset.range H, R (N + h * W)) ≤ (S.card : ℝ) * M := by
+    have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range H)
+      (fun h => 0 < R (N + h * W)) (fun h => R (N + h * W))
+    have hzero : (∑ h ∈ (Finset.range H).filter (fun h => ¬ 0 < R (N + h * W)),
+        R (N + h * W)) = 0 := by
+      refine Finset.sum_eq_zero fun h hh => ?_
+      have hnn : R (N + h * W) ≤ 0 := le_of_not_gt (Finset.mem_filter.mp hh).2
+      have hnn2 : 0 ≤ R (N + h * W) := R_nonneg _
+      linarith
+    rw [← hsplit, hzero, add_zero]
+    calc (∑ h ∈ S, R (N + h * W)) ≤ ∑ _h ∈ S, M :=
+        Finset.sum_le_sum fun h hh => hRle h (Finset.mem_range.mp (Finset.mem_filter.mp hh).1)
+      _ = (S.card : ℝ) * M := by rw [Finset.sum_const, nsmul_eq_mul]
+  set U := (Finset.range W).filter (fun a => Nat.Coprime a W ∧ Nat.Coprime (N + W - a) W)
+  have hstep : (N : ℝ) * (H : ℝ) * (W : ℝ) * ((U).card : ℝ) ≤
+      16 * (Nat.totient W : ℝ) ^ 2 * ((S.card : ℝ) * M) := by
+    have h1 : (N : ℝ) * (H : ℝ) * (W : ℝ) * ((U).card : ℝ) ≤
+        16 * (Nat.totient W : ℝ) ^ 2 * (∑ h ∈ Finset.range H, R (N + h * W)) := hW'
+    have h2 : (∑ h ∈ Finset.range H, R (N + h * W)) ≤ (S.card : ℝ) * M := hsumS
+    have h3 : 0 ≤ (16 : ℝ) * (Nat.totient W : ℝ) ^ 2 := by positivity
+    nlinarith
+  have hφpos : 0 < (Nat.totient W : ℝ) := by
+    have : 0 < Nat.totient W := Nat.totient_pos.mpr (by omega)
+    exact_mod_cast this
+  have hNposR : (0 : ℝ) < (N : ℝ) := by positivity
+  have hMeq : M = Real.log 4 * 2 * (N : ℝ) * Real.log (2 * (N : ℝ)) := by dsimp [M]; ring
+  have hfinal : (H : ℝ) * (W : ℝ) * ((U).card : ℝ) ≤
+      64 * (Nat.totient W : ℝ) ^ 2 * (S.card : ℝ) * Real.log (2 * (N : ℝ)) := by
+    rw [hMeq] at hstep
+    have h5 : Real.log 4 * 2 * Real.log (2 * (N : ℝ)) ≤ 2 * 2 * Real.log (2 * (N : ℝ)) :=
+      mul_le_mul_of_nonneg_right (by linarith [hlog4]) (Real.log_nonneg (by linarith))
+    have h6 : (S.card : ℝ) * (Real.log 4 * 2 * Real.log (2 * (N : ℝ))) ≤
+        (S.card : ℝ) * (2 * 2 * Real.log (2 * (N : ℝ))) :=
+      mul_le_mul_of_nonneg_left h5 (by positivity)
+    have h7 : (S.card : ℝ) * (2 * 2 * Real.log (2 * (N : ℝ))) =
+        4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ))) := by ring
+    have hX : (S.card : ℝ) * (Real.log 4 * 2 * Real.log (2 * (N : ℝ))) ≤
+        4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ))) := by linarith [h6, h7]
+    have h9 : (S.card : ℝ) * (Real.log 4 * 2 * (N : ℝ) * Real.log (2 * (N : ℝ))) =
+        (N : ℝ) * ((S.card : ℝ) * (Real.log 4 * 2 * Real.log (2 * (N : ℝ)))) := by ring
+    have hA : (N : ℝ) * (H : ℝ) * (W : ℝ) * ((U).card : ℝ) ≤
+        16 * (Nat.totient W : ℝ) ^ 2 * ((N : ℝ) * ((S.card : ℝ) *
+          (Real.log 4 * 2 * Real.log (2 * (N : ℝ))))) := by
+      have h9' : 16 * (Nat.totient W : ℝ) ^ 2 * ((S.card : ℝ) *
+          (Real.log 4 * 2 * (N : ℝ) * Real.log (2 * (N : ℝ)))) =
+          16 * (Nat.totient W : ℝ) ^ 2 * ((N : ℝ) * ((S.card : ℝ) *
+            (Real.log 4 * 2 * Real.log (2 * (N : ℝ))))) := by rw [h9]
+      linarith [hstep, h9']
+    have hB : (N : ℝ) * ((S.card : ℝ) * (Real.log 4 * 2 * Real.log (2 * (N : ℝ)))) ≤
+        (N : ℝ) * (4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ)))) :=
+      mul_le_mul_of_nonneg_left hX (by positivity)
+    have hC : 16 * (Nat.totient W : ℝ) ^ 2 * ((N : ℝ) * ((S.card : ℝ) *
+          (Real.log 4 * 2 * Real.log (2 * (N : ℝ))))) ≤
+        16 * (Nat.totient W : ℝ) ^ 2 * ((N : ℝ) * (4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ))))) :=
+      mul_le_mul_of_nonneg_left hB (by positivity)
+    have h8 : (N : ℝ) * (H : ℝ) * (W : ℝ) * ((U).card : ℝ) ≤
+        16 * (Nat.totient W : ℝ) ^ 2 * ((N : ℝ) *
+          (4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ))))) := hA.trans hC
+    have h10 : (N : ℝ) * ((H : ℝ) * (W : ℝ) * ((U).card : ℝ)) ≤
+        (N : ℝ) * (16 * (Nat.totient W : ℝ) ^ 2 *
+          (4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ))))) := by
+      have heq1 : (N : ℝ) * (H : ℝ) * (W : ℝ) * ((U).card : ℝ) =
+          (N : ℝ) * ((H : ℝ) * (W : ℝ) * ((U).card : ℝ)) := by ring
+      have heq2 : 16 * (Nat.totient W : ℝ) ^ 2 * ((N : ℝ) *
+          (4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ))))) =
+          (N : ℝ) * (16 * (Nat.totient W : ℝ) ^ 2 *
+            (4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ))))) := by ring
+      linarith [h8, heq1, heq2]
+    have h11 : (H : ℝ) * (W : ℝ) * ((U).card : ℝ) ≤
+        16 * (Nat.totient W : ℝ) ^ 2 * (4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ)))) :=
+      le_of_mul_le_mul_left h10 hNposR
+    have h12 : 16 * (Nat.totient W : ℝ) ^ 2 * (4 * ((S.card : ℝ) * Real.log (2 * (N : ℝ)))) =
+        64 * ((Nat.totient W : ℝ) ^ 2 * ((S.card : ℝ) * Real.log (2 * (N : ℝ)))) := by ring
+    have h13 : 64 * (Nat.totient W : ℝ) ^ 2 * (S.card : ℝ) * Real.log (2 * (N : ℝ)) =
+        64 * ((Nat.totient W : ℝ) ^ 2 * ((S.card : ℝ) * Real.log (2 * (N : ℝ)))) := by ring
+    have hB : 0 ≤ (Nat.totient W : ℝ) ^ 2 * ((S.card : ℝ) * Real.log (2 * (N : ℝ))) :=
+      mul_nonneg (by positivity)
+        (mul_nonneg (by positivity) (Real.log_nonneg (by linarith)))
+    linarith [h11, h12, h13, hB]
+  have hS_eq : S = (Finset.range H).filter (fun h => ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧
+      p + q = N + h * W) := by
+    refine Finset.filter_congr fun h _ => ?_
+    exact LogCorrelationIff (N + h * W)
+  rw [← hS_eq]
+  have hlogpos : 0 < Real.log (2 * (N : ℝ)) := Real.log_pos (by linarith)
+  rw [ge_iff_le, div_le_iff₀ (by positivity)]
+  have h14 : (S.card : ℝ) * (64 * (Nat.totient W : ℝ) ^ 2 * Real.log (2 * (N : ℝ))) =
+      64 * (Nat.totient W : ℝ) ^ 2 * (S.card : ℝ) * Real.log (2 * (N : ℝ)) := by ring
+  linarith [hfinal, h14]
+
 end GrhShortInterval
 end Conjectures.Goldbach
