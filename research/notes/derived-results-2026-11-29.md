@@ -97,6 +97,8 @@
 `(K+1)·32^(1/5)·(X+2K)^(4/5)` 个偶数外，`n, n+2, …, n+2K` 全部是两个素数之和。
 把已核验的 `BinaryShiftExceptionUnion`（经 `goldbach_twins_density_one`）在 `Y = X + 2j`
 （`0 ≤ j ≤ K`）处逐个应用并作并集估计即得；定理以五次方形式陈述以避免实根。
+`goldbach_symmetric_tuples_density_one` 给出对称形式：除至多
+`2(K+1)·32^(1/5)·(X+2K)^(4/5)` 个偶数外，`n + 2j` 与 `n − 2j`（`0 ≤ j ≤ K`）全部是两素数之和。
 
 ## 5. 正比例偶数的平衡表示（`balanced_goldbach_positive_proportion`）
 
@@ -137,7 +139,8 @@ axioms `[propext, Classical.choice, Quot.sound]`).
 6. **Goldbach twins have density one.** For all but `O(X^(4/5))` even `n ∈ [X, 2X − 2)`, both `n` and
    `n − 2` are sums of two primes; more generally, for every `K` all but
    `(K+1) · 32^(1/5) · (X + 2K)^(4/5)` even `n ∈ [X, 2X − 2K − 2)` have `n, n + 2, …, n + 2K`
-   all sums of two primes.
+   all sums of two primes, and all but `2(K+1) · 32^(1/5) · (X + 2K)^(4/5)` have `n ± 2j`
+   (`0 ≤ j ≤ K`) all sums of two primes.
 7. **Quantitative central density one.** In the window `[13x/12, 5x/4]` all but `C x / (log x)^21`
    even `n` are sums of two primes both lying in `[n/3, 2n/3]`, with the explicit constant
    `C = 3000000 · 4^39 · 2 · 18432^2 · (2^32)^2`; on the dyadic interval `[X, 2X)` all but
