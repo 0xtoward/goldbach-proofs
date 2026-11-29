@@ -17,7 +17,8 @@ open scoped BigOperators
 namespace Conjectures.Goldbach
 namespace BulkQuantitative
 
-open Finset Classical
+open Finset Classical Filter
+open scoped Topology
 
 /-- Global quantitative central Goldbach: there are `C > 0` and `X₁` such that for every
 `X ≥ X₁` all but `C X / (log X)^21 + 2 √X` even `n ≤ X` are sums of two primes both
@@ -275,6 +276,73 @@ theorem central_goldbach_global :
         2 * K * 3 ^ 21 * (X : ℝ) / (Real.log (X : ℝ)) ^ 21 := by ring
     linarith [hsqrt]
   exact htotal
+
+/-- The same statement with the `√X` term absorbed: there are `C > 0` and `X₁` such that
+for every `X ≥ X₁` all but `C X / (log X)^21` even `n ≤ X` are sums of two primes both
+lying in `[n/3, 2n/3]`. -/
+theorem central_goldbach_global_clean :
+    ∃ C : ℝ, 0 < C ∧ ∃ X₁ : ℕ, ∀ X : ℕ, X₁ ≤ X →
+      (((Finset.range (X + 1)).filter (fun n => Even n ∧ ¬ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧
+        n ≤ 3 * p ∧ 3 * p ≤ 2 * n ∧ n ≤ 3 * q ∧ 3 * q ≤ 2 * n ∧ p + q = n)).card : ℝ) ≤
+        C * (X : ℝ) / (Real.log (X : ℝ)) ^ 21 := by
+  obtain ⟨C₀, hC₀, X₀, hG⟩ := central_goldbach_global
+  have ht : Tendsto (fun y : ℝ => (Real.log y) ^ 21 / y) atTop (𝓝 0) := by
+    simpa using Real.tendsto_pow_log_div_mul_add_atTop 1 0 21 one_ne_zero
+  have ht' : Tendsto (fun y : ℝ => 2 ^ 22 * (Real.log y) ^ 21 / y) atTop (𝓝 0) := by
+    have h1 := ht.const_mul (2 ^ 22 : ℝ)
+    simpa only [mul_div_assoc, mul_zero] using h1
+  have hev : ∀ᶠ y : ℝ in atTop, 2 ^ 22 * (Real.log y) ^ 21 / y < 1 :=
+    ht'.eventually (Iio_mem_nhds (by norm_num))
+  obtain ⟨Y, hY⟩ := Filter.eventually_atTop.mp hev
+  refine ⟨C₀ + 1, by positivity, max X₀ (⌈max Y 1 ^ 2⌉₊ + 1), ?_⟩
+  intro X hX
+  have hX0 : X₀ ≤ X := (Nat.le_max_left _ _).trans hX
+  have hXbig : ⌈max Y 1 ^ 2⌉₊ + 1 ≤ X := (Nat.le_max_right _ _).trans hX
+  have hG' := hG X hX0
+  have hYpos : 0 < max Y 1 := by positivity
+  have hsq : (max Y 1) ^ 2 < (X : ℝ) := by
+    have h1 : (⌈max Y 1 ^ 2⌉₊ : ℝ) + 1 ≤ (X : ℝ) := by exact_mod_cast hXbig
+    have h2 : (max Y 1) ^ 2 ≤ (⌈max Y 1 ^ 2⌉₊ : ℝ) := Nat.le_ceil _
+    linarith
+  have hYlt : max Y 1 < Real.sqrt (X : ℝ) := by
+    have h1 : Real.sqrt ((max Y 1) ^ 2) < Real.sqrt (X : ℝ) :=
+      Real.sqrt_lt_sqrt (by positivity) hsq
+    rwa [Real.sqrt_sq hYpos.le] at h1
+  have hY' : 2 ^ 22 * (Real.log (Real.sqrt (X : ℝ))) ^ 21 < Real.sqrt (X : ℝ) := by
+    have h1 := hY (Real.sqrt (X : ℝ)) (le_trans (le_max_left Y 1) hYlt.le)
+    have hpos : 0 < Real.sqrt (X : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr (by omega : 0 < X))
+    exact (div_lt_one hpos).mp h1
+  have hlogX : Real.log (X : ℝ) = 2 * Real.log (Real.sqrt (X : ℝ)) := by
+    have h1 : (X : ℝ) = Real.sqrt (X : ℝ) ^ 2 :=
+      (Real.sq_sqrt (Nat.cast_nonneg X)).symm
+    rw [h1, Real.log_pow]
+    norm_num
+  have h21 : (Real.log (X : ℝ)) ^ 21 = 2 ^ 21 * (Real.log (Real.sqrt (X : ℝ))) ^ 21 := by
+    rw [hlogX]
+    ring
+  have hkey : 2 * (Real.log (X : ℝ)) ^ 21 ≤ Real.sqrt (X : ℝ) := by
+    rw [h21]
+    have h2 : 2 * (2 ^ 21 * (Real.log (Real.sqrt (X : ℝ))) ^ 21) =
+        2 ^ 22 * (Real.log (Real.sqrt (X : ℝ))) ^ 21 := by ring
+    linarith
+  have hlogpos : 0 < (Real.log (X : ℝ)) ^ 21 := by
+    have h2X : 2 ≤ X := by
+      have h1 : 1 ≤ ⌈max Y 1 ^ 2⌉₊ := Nat.ceil_pos.mpr (by positivity)
+      omega
+    have : 1 < (X : ℝ) := by exact_mod_cast (by omega : 1 < X)
+    exact pow_pos (Real.log_pos this) 21
+  have hfin : 2 * Real.sqrt (X : ℝ) ≤ (X : ℝ) / (Real.log (X : ℝ)) ^ 21 := by
+    rw [le_div_iff₀ hlogpos]
+    have hXeq : (X : ℝ) = Real.sqrt (X : ℝ) * Real.sqrt (X : ℝ) :=
+      (Real.mul_self_sqrt (Nat.cast_nonneg X)).symm
+    have hsqrtpos : 0 < Real.sqrt (X : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr (by omega : 0 < X))
+    nlinarith
+  have hC : C₀ * (X : ℝ) / (Real.log (X : ℝ)) ^ 21 + 2 * Real.sqrt (X : ℝ) ≤
+      (C₀ + 1) * (X : ℝ) / (Real.log (X : ℝ)) ^ 21 := by
+    have : (C₀ + 1) * (X : ℝ) / (Real.log (X : ℝ)) ^ 21 =
+        C₀ * (X : ℝ) / (Real.log (X : ℝ)) ^ 21 + (X : ℝ) / (Real.log (X : ℝ)) ^ 21 := by ring
+    linarith
+  linarith
 
 end BulkQuantitative
 end Conjectures.Goldbach
