@@ -2,6 +2,8 @@
 
 2026-11-24 · [English](#english) · [实时研究台](https://www.movan.tech/goldbach/#lemmas) · [冻结命题](gaps.json)
 
+2026-11-29 · [共享陈氏加数的固定间距 / Fixed shifts with a shared Chen prime](checkpoint/2026-11-29-shared-chen/README.md)。在间距 6 下，每个 90t+2 都缺少表示。原题限定 n≡4 (mod 6)，该类中的前 2,097,152 个目标各有 Lean 核验的表示。下一步估计 q 和 q+6 同为陈氏素数时的计数。At gap 6, at least one fifth of all even targets fail asymptotically. The finite certificate covers every target 6m+4 for 1≤m≤2,097,152. The fixed-gap correlation remains open.
+
 2026-11-26 · [中间命题：GRH 下每个偶数的 1+4 表示](checkpoint/2026-11-26-one-plus-four/proof.md)。原证明稿与计算证书的核心贡献者为千早爱音（Visio-Vanitas）。58 个区间、两套尾段参数及替代级数检验均得到正下界，全体偶数的解析证明待独立审定。[复现记录](checkpoint/2026-11-26-one-plus-four/README.md)
 
 2026-11-27 · [中间命题提交稿：GRH 下每个偶数的 1+3 表示](checkpoint/2026-11-27-one-plus-three/proof.md)（提交者：千早爱音 / Visio-Vanitas）。以一步 Buchstab–Richert 加权筛切换连接 127 个有限区间与 $10^{600}$ 渐近射线，附零浮点区间证书与 Lean 4 条件归约；数值证书、Lean 证明及 6 条经典文献前提均待仓库独立核验与审定。[源码快照与复核指南](checkpoint/2026-11-27-one-plus-three/README.md)
