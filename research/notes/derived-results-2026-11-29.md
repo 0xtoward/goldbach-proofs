@@ -13,6 +13,7 @@
 | `lean/Conjectures/Goldbach/BalancedGoldbachPositiveProportion.lean` | 正比例偶数有中央三分区间内的平衡哥德巴赫表示 | `CentralPositiveDensity` |
 | `lean/Conjectures/Goldbach/GoldbachTwinsDensityOne.lean` | 几乎所有偶数 `n` 使 `n` 与 `n−2` 同时为两素数之和，例外集 `≪ X^(4/5)` | `BinaryShiftExceptionUnion` |
 | `lean/Conjectures/Goldbach/RhThetaBound.lean` | RH 下 `θ(x)` 的显式界 | `RhSchoenfeldPsi`, `ExplicitPsiSubTheta` |
+| `lean/Conjectures/Goldbach/BulkDensityQuantitative.lean` | 内窗口中无中央素数对的偶数个数 `≤ C x/(log x)^21`（定量版密度一） | `BulkDensityOne` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -52,6 +53,13 @@
 * `grh_goldbach_in_short_interval`：GRH 下每个充分大偶数 `N` 的区间 `[N, N + 2N^(2/3) + 2]`
   含有一个两素数之和。
 * `rh_theta_bound`：RH 下对一切 `x ≥ 73.2`，`|θ(x) − x| ≤ √x (log x)^2/(8π) + (log 4)√x + 2x^(1/3) log x`。
+
+## 1c. 定量版中央密度一（`bulk_density_quantitative`, `central_goldbach_quantitative`）
+
+`BulkDensityOne` 的证明实际上给出定量界：内窗口 `[13x/12, 5x/4]` 中没有中央素数对的偶数个数至多
+`C x/(log x)^21`，其中 `C = 3000000·4^39·boundC`、`boundC = 2·18432^2·(2^32)^2`。第二条把它改写成
+哥德巴赫语言：除 `C x/(log x)^21` 个偶数外，`[13x/12, 5x/4]` 中每个偶数 `n` 都是两个素数之和，
+且两个素数都在 `[n/3, 2n/3]`。
 
 ## 3. GRH 下短区间中的 Goldbach 数（`grh_short_interval_goldbach_density`, `grh_goldbach_density_in_progression`）
 
@@ -108,3 +116,6 @@ axioms `[propext, Classical.choice, Quot.sound]`).
    two primes both lying in the central third `[n/3, 2n/3]`.
 6. **Goldbach twins have density one.** For all but `O(X^(4/5))` even `n ∈ [X, 2X − 2)`, both `n` and
    `n − 2` are sums of two primes.
+7. **Quantitative central density one.** In the window `[13x/12, 5x/4]` all but `C x / (log x)^21`
+   even `n` are sums of two primes both lying in `[n/3, 2n/3]`, with the explicit constant
+   `C = 3000000 · 4^39 · 2 · 18432^2 · (2^32)^2`.
