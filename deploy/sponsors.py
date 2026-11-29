@@ -24,6 +24,7 @@ ORIGIN = "https://www.goldbach.tech"
 FILE_LIMIT = 4 * 1024 * 1024
 LIMIT = FILE_LIMIT + 16 * 1024
 AFDIAN_URL = "https://ifdian.net/a/lifesize"
+AFDIAN_LOGO = "/afdian-logo.png"
 
 
 def setup(db):
@@ -286,14 +287,15 @@ def upload_notice(status, lang, text):
                          f'<a href="{DESK}?lang={lang}">{back}</a></section>')
 
 
-def tip_card(lang):
-    """Afdian tip jar shown beside the logo submission form."""
+def tip_notice(lang):
+    """Afdian tip jar shown inside the submission form, just above the submit button."""
     heading = ("Tip the centre team to keep the site's servers running" if lang == "en"
                else "打赏中心组维护小站服务器")
-    pitch = ("Buy the working group a coffee — tip us on Afdian, thanks meow:" if lang == "en"
-             else "请干活组一杯咖啡，来爱发电打赏谢谢喵：")
-    return (f'<section class="card tip"><h2>{heading}</h2><p>{pitch}</p>'
-            f'<p><a href="{AFDIAN_URL}" target="_blank" rel="noopener noreferrer">{AFDIAN_URL}</a></p></section>')
+    pitch = ("Could you buy the centre team's night owls a Luckin coffee? Thanks, meow!" if lang == "en"
+             else "可以请请中心组熬夜的同学喝一杯瑞幸咖啡吗 谢谢喵！")
+    return (f'<div class="tip"><img class="tip-logo" src="{AFDIAN_LOGO}" width="40" height="40" alt="爱发电" loading="lazy">'
+            f'<div><strong>{heading}</strong><p>{pitch}</p>'
+            f'<p><a href="{AFDIAN_URL}" target="_blank" rel="noopener noreferrer">{AFDIAN_URL}</a></p></div></div>')
 
 
 def handle(method, path, params, headers, db, row, lang, redirect):
@@ -394,6 +396,7 @@ def handle(method, path, params, headers, db, row, lang, redirect):
             '<label>Logo <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required></label>'
             f'<p class="hint">{tr("PNG、JPEG 或 WebP，最大 4 MiB、800 万像素，单边最多 4096 像素。仅上传获授权的标识，审核通过后公开。","PNG, JPEG or WebP, up to 4 MiB, 8 MP and 4096 px per side. Submit authorized artwork for public display after review.")}</p>'
             f'<p class="upload-feedback" role="alert" hidden></p>'
+            + tip_notice(lang) +
             f'<button class="primary">{tr("提交审核","Submit for review")}</button></form></section>')
     labels = {"pending":tr("待审核","Pending"),"approved":tr("已展示","Approved"),"rejected":tr("已拒绝","Rejected"),"withdrawn":tr("已撤下","Withdrawn")}
     items = db.execute(f"""SELECT id,name,state,website FROM sponsor_logos WHERE owner=? OR ?
@@ -453,4 +456,4 @@ def handle(method, path, params, headers, db, row, lang, redirect):
                f'<a href="/auth/zhihu?lang={lang}">{tr("贡献榜署名","Leaderboard attribution")}</a>'
                f'<form method="post" action="{DESK}/logout">{csrf}<button>{tr("退出登录","Sign out")}</button></form></section>')
     return settings_page(200, lang, tr("设置","Settings"),
-                         '<div class="layout">'+''.join(queue)+'<aside>'+upload+tip_card(lang)+account+'</aside></div>')
+                         '<div class="layout">'+''.join(queue)+'<aside>'+upload+account+'</aside></div>')
