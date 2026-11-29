@@ -149,6 +149,7 @@ ASSETS = {
     sponsors.SCRIPT: "text/javascript",
     "/wechat.svg": "image/svg+xml",
     "/discussion-qr.png": "image/png",
+    "/discussion-wechat-qr.png": "image/png",
     "/discussion.js": "text/javascript",
     "/presence.js": "text/javascript",
     "/goldbach-icon.svg": "image/svg+xml",
@@ -174,6 +175,7 @@ ASSET_VERSIONS = {
         "goldbach-icon.svg",
         "core-team-signup.png",
         "discussion-qr.png",
+        "discussion-wechat-qr.png",
         "wechat.svg",
     )
 }
@@ -191,7 +193,10 @@ def compressed_asset(content):
     return gzip.compress(content, compresslevel=6, mtime=0)
 
 
-def discussion_copy(lang):
+DISCUSSION_EXPIRES = datetime.fromisoformat("2026-12-06T00:00:00+08:00")
+
+
+def qq_discussion_copy(lang):
     zh = lang == "zh"
     return {
         "short": "扫码进 QQ 群" if zh else "Join the QQ group",
@@ -199,6 +204,20 @@ def discussion_copy(lang):
         "name": "知乎 AI4S 讨论组（哥德巴赫猜想）" if zh else "Zhihu AI4S Goldbach discussion group",
         "number": "QQ群号 540437853" if zh else "QQ group number 540437853",
         "alt": "QQ 群 540437853 加群二维码" if zh else "QR code to join QQ group 540437853",
+    }
+
+
+def wechat_discussion_copy(lang):
+    if time.time() >= DISCUSSION_EXPIRES.timestamp():
+        return None
+    zh = lang == "zh"
+    cutoff = DISCUSSION_EXPIRES.date()
+    return {
+        "short": "扫码进微信群" if zh else "WeChat group",
+        "label": "扫码进群 · 讨论进度" if zh else "Join WeChat group",
+        "name": "知乎 AI4S 讨论组（哥猜 5 群）" if zh else "Zhihu AI4S Goldbach group 5",
+        "validity": f"{cutoff.month} 月 {cutoff.day} 日前有效" if zh else f"Valid before {cutoff:%Y-%m-%d} (UTC+8)",
+        "alt": "知乎 AI4S 讨论组（哥猜 5 群）微信群二维码" if zh else "WeChat QR code for the Zhihu AI4S Goldbach discussion group 5",
     }
 
 
@@ -255,19 +274,31 @@ def presence_widget(lang, prefix, *, variant="inline"):
 
 def hero_community_card(lang, prefix):
     zh = lang == "zh"
-    disc = discussion_copy(lang)
+    wechat = wechat_discussion_copy(lang)
+    qq = qq_discussion_copy(lang)
     core = core_team_copy(lang)
     stats = f'<div class="desk-rail-stats">{presence_widget(lang, prefix, variant="footer")}</div>'
     items = []
-    if disc:
+    if wechat:
         items.append(
-            f'<details class="community-item" id="qq-discussion" open aria-label="{disc["name"]}">'
-            f'<summary class="community-summary">'
-            f'<span>{disc["short"]}</span><i aria-hidden="true"></i></summary>'
+            f'<details class="community-item" id="wechat-discussion" open aria-label="{wechat["name"]}">'
+            f'<summary class="community-summary"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">'
+            f'<span>{wechat["short"]}</span><i aria-hidden="true"></i></summary>'
             f'<div class="community-item-body"><div class="community-copy">'
-            f'<strong class="community-title">{disc["label"]}</strong>'
-            f'<p>{disc["name"]}</p><small>{disc["number"]}</small></div>'
-            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{disc["alt"]}" width="228" height="228"></div>'
+            f'<strong class="community-title"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">{wechat["label"]}</strong>'
+            f'<p>{wechat["name"]}</p><small>{wechat["validity"]}</small></div>'
+            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-wechat-qr.png" alt="{wechat["alt"]}" width="444" height="444"></div>'
+            f'</div></details>'
+        )
+    if qq:
+        items.append(
+            f'<details class="community-item" id="qq-discussion" open aria-label="{qq["name"]}">'
+            f'<summary class="community-summary">'
+            f'<span>{qq["short"]}</span><i aria-hidden="true"></i></summary>'
+            f'<div class="community-item-body"><div class="community-copy">'
+            f'<strong class="community-title">{qq["label"]}</strong>'
+            f'<p>{qq["name"]}</p><small>{qq["number"]}</small></div>'
+            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{qq["alt"]}" width="228" height="228"></div>'
             f'</div></details>'
         )
     items.append(
@@ -286,15 +317,24 @@ def hero_community_card(lang, prefix):
 
 def site_dock(lang, prefix, *, inline=False):
     zh = lang == "zh"
-    disc = discussion_copy(lang)
+    wechat = wechat_discussion_copy(lang)
+    qq = qq_discussion_copy(lang)
     core = core_team_copy(lang)
     cells = [f'<div class="community-band-cell band-stats">{presence_widget(lang, prefix, variant="footer")}</div>']
-    if disc:
+    if wechat:
         cells.append(
             f'<div class="community-band-cell band-qr">'
-            f'<div class="community-copy"><strong class="community-title">{disc["label"]}</strong>'
-            f'<p>{disc["name"]}</p><small>{disc["number"]}</small></div>'
-            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{disc["alt"]}" width="228" height="228"></div>'
+            f'<div class="community-copy"><strong class="community-title"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">{wechat["label"]}</strong>'
+            f'<p>{wechat["name"]}</p><small>{wechat["validity"]}</small></div>'
+            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-wechat-qr.png" alt="{wechat["alt"]}" width="444" height="444"></div>'
+            f'</div>'
+        )
+    if qq:
+        cells.append(
+            f'<div class="community-band-cell band-qr">'
+            f'<div class="community-copy"><strong class="community-title">{qq["label"]}</strong>'
+            f'<p>{qq["name"]}</p><small>{qq["number"]}</small></div>'
+            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{qq["alt"]}" width="228" height="228"></div>'
             f'</div>'
         )
     cells.append(

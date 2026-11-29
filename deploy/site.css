@@ -1688,6 +1688,10 @@ body:not([data-problem]) .hero .open-status { vertical-align: middle; }
 .community-band:where(:not(:has(.band-qr:nth-child(3)))) {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 }
+/* Both group invites live: stats plus three QR tiles. */
+.community-band:has(.band-qr:nth-child(4)) {
+  grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
+}
 .community-band.shell { margin-bottom: var(--rhythm, 2.8rem); }
 .community-band-cell { min-width: 0; padding: 1rem 1.25rem; }
 .community-band-cell + .community-band-cell { border-left: 1px solid #e6e3d8; }
@@ -2151,6 +2155,15 @@ main > .sponsor-wall { width: 100%; }
   .community-band-inline .band-qr { flex-direction: column-reverse; justify-content: center; align-items: center; gap: .7rem; text-align: center; }
   .community-band-inline .band-stats + .band-qr { border-left: 0; }
   .community-band-inline .band-qr:last-child:nth-child(2) { grid-column: 1 / -1; }
+  /* Narrow column with three QR tiles: one full-width row per tile keeps the labels readable. */
+  .community-band-inline:has(.band-qr:nth-child(4)) { grid-template-columns: minmax(0, 1fr); }
+  .community-band-inline:has(.band-qr:nth-child(4)) .band-qr {
+    flex-direction: row; justify-content: space-between; align-items: center; gap: .9rem; text-align: start;
+  }
+  .community-band-inline:has(.band-qr:nth-child(4)) .band-qr + .band-qr { border-left: 0; border-top: 1px solid #e6e3d8; }
+  .community-band-inline:has(.band-qr:nth-child(4)) .community-title { justify-content: flex-start; }
+  .community-band-inline:has(.band-qr:nth-child(4)) .community-copy small { display: block; }
+  .community-band-inline:has(.band-qr:nth-child(4)) .community-qr { width: 96px; }
   .community-band-inline .community-copy { flex: 0 1 auto; }
   .community-band-inline .community-title { justify-content: center; }
   .community-band-inline .community-copy small { display: none; }
@@ -2189,6 +2202,7 @@ main > .sponsor-wall { width: 100%; }
   .desk-rail-stats { grid-column: 1 / -1; }
   .desk-rail-items { display: contents; }
   .desk-rail .community-item + .community-item { border-top: 0; border-left: 1px solid var(--line); }
+  .desk-rail .community-item:nth-child(3):last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
 }
 
 @media (max-width: 1080px) {
@@ -2196,6 +2210,7 @@ main > .sponsor-wall { width: 100%; }
   .community-band-cell.band-stats { grid-column: 1 / -1; border-bottom: 1px solid #e6e3d8; }
   .community-band-cell.band-stats + .community-band-cell { border-left: 0; }
   .community-band-cell.band-qr:last-child:nth-child(2) { grid-column: 1 / -1; }
+  .community-band-cell.band-qr:last-child:nth-child(4) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #e6e3d8; }
 }
 
 @media (max-width: 900px) {
@@ -2280,6 +2295,7 @@ main > .sponsor-wall { width: 100%; }
   .desk-rail .community-item { display: block; }
   .desk-rail .community-item:only-child { grid-column: 1 / -1; }
   .desk-rail:has(.community-item[open]) .community-item + .community-item { border-left: 0; border-top: 1px solid var(--line); }
+  .desk-rail .community-item:nth-child(3):last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
   .desk-rail .community-summary {
     display: flex;
     align-items: center;
@@ -2318,6 +2334,14 @@ main > .sponsor-wall { width: 100%; }
   .community-band-cell.band-qr .community-copy p { font-size: .74rem; }
   .community-band-cell.band-qr .community-copy small { display: none; }
   .community-band .community-qr { width: 112px; }
+  /* Three QR tiles on a phone: one row per tile instead of two cramped columns. */
+  .community-band:has(.band-qr:nth-child(4)) { grid-template-columns: minmax(0, 1fr); }
+  .community-band:has(.band-qr:nth-child(4)) .band-qr {
+    flex-direction: row; justify-content: space-between; align-items: center; text-align: start; gap: .9rem;
+  }
+  .community-band:has(.band-qr:nth-child(4)) .band-qr + .band-qr { border-left: 0; border-top: 1px solid #e6e3d8; }
+  .community-band:has(.band-qr:nth-child(4)) .community-title { justify-content: flex-start; }
+  .community-band:has(.band-qr:nth-child(4)) .community-copy small { display: block; }
   .presence-footer .presence-heading { display: none; }
   .presence-footer .presence-items { justify-content: center; width: 100%; font-size: .75rem; }
 }
