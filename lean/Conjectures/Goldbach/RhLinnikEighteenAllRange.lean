@@ -1,5 +1,6 @@
 import Mathlib
 import Conjectures.Goldbach.RhShortIntervalLarge
+import Conjectures.Goldbach.BinaryShiftThirteen
 
 /-!
 # An explicit all-range Linnik–Goldbach theorem under the Riemann hypothesis
@@ -391,6 +392,29 @@ theorem rh_linnik_eighteen
         rw [hsumS, finset_sum_eq_fin_sum S (fun i => 2 ^ i)]
       have hgoal : N = p + q + ∑ j : Fin S.card, 2 ^ ((S.equivFin.symm j : ↥S) : ℕ) := by omega
       exact hgoal
+
+/-- Under RH and the published verification up to `4·10^18`, every even `N ≥ 28`
+outside a finite interval is a sum of two primes and at most eighteen positive
+powers of two: the explicit range `[28, ⌊exp 65⌋]` is covered by
+`rh_linnik_eighteen`, and from the threshold of the verified thirteen-power
+theorem `Conjectures.Goldbach.BinaryShiftThirteen` on, the unconditional result
+applies. -/
+theorem rh_linnik_eighteen_eventually
+    (hRH : RiemannHypothesis)
+    (hG : ∀ n : ℕ, 4 ≤ n → n ≤ 4000000000000000000 → Even n →
+      ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) :
+    ∃ N₁ : ℕ, ∀ N : ℕ, 28 ≤ N → Even N → (N ≤ ⌊Real.exp 65⌋₊ ∨ N₁ ≤ N) →
+      ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧
+        ∃ s : ℕ, s ≤ 18 ∧ ∃ a : Fin s → ℕ, (∀ i, 1 ≤ a i) ∧ N = p + q + ∑ i, 2 ^ (a i) := by
+  obtain ⟨N₀, hB⟩ := BinaryShiftThirteen
+  refine ⟨N₀, ?_⟩
+  intro N hN heven hcases
+  rcases hcases with hle | hge
+  · exact rh_linnik_eighteen hRH hG N hN heven hle
+  · obtain ⟨p, q, e, hp, hq, hsum⟩ := hB N hge heven
+    refine ⟨p, q, hp, hq, 13, by norm_num, fun i => e i + 1,
+      fun _ => Nat.succ_le_succ (Nat.zero_le _), ?_⟩
+    rw [hsum]
 
 end RhLinnikAllRange
 end Conjectures.Goldbach

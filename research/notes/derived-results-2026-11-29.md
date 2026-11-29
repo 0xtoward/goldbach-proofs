@@ -6,10 +6,11 @@
 
 | 文件 | 结论 | 依赖的已核验模块 |
 | --- | --- | --- |
-| `lean/Conjectures/Goldbach/RhLinnikEighteenAllRange.lean` | 二进制桥梁（12 幂与 18 幂）和 RH 下全范围 Linnik–Goldbach | `RhShortIntervalLarge` |
+| `lean/Conjectures/Goldbach/RhLinnikEighteenAllRange.lean` | 二进制桥梁（12 幂与 18 幂）和 RH 下全范围 Linnik–Goldbach | `RhShortIntervalLarge`, `BinaryShiftThirteen` |
 | `lean/Conjectures/Goldbach/PrimePlusFourFactors.lean` | 无条件 `1+4`：素数在中央三分区间，补数平方自由且至多四个素因子 | `RoughFifthMass`, `RoughFifthSquareError` |
-| `lean/Conjectures/Goldbach/GrhShortIntervalGoldbachDensity.lean` | GRH 下短区间 `[N, N+2H)` 中 Goldbach 数的显式下界 | `WheelCoarseMean`, `LogCorrelationIff` |
+| `lean/Conjectures/Goldbach/GrhShortIntervalGoldbachDensity.lean` | GRH 下短区间 `[N, N+2H)` 与轮模等差数列中 Goldbach 数的显式下界 | `WheelCoarseMean`, `LogCorrelationIff` |
 | `lean/Conjectures/Goldbach/VinogradovFourPrimes.lean` | 充分大偶数是四个素数之和；充分大整数是至多四个素数之和 | `VinogradovThreePrimes` |
+| `lean/Conjectures/Goldbach/BalancedGoldbachPositiveProportion.lean` | 正比例偶数有中央三分区间内的平衡哥德巴赫表示 | `CentralPositiveDensity` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -26,6 +27,11 @@
 
 与 2026-11-28 提交稿的定理 3A（GRH 下 `K = 18`，`N ≥ 40`）相比，本定理在 `[28, ⌊exp 65⌋]` 上只假设 RH，
 并把下端点从 40 降到 28；`[28, 40)` 的偶数本身已在验证表内。超过 `⌊exp 65⌋` 的范围仍需 GRH 圆法。
+
+`rh_linnik_eighteen_eventually` 把显式区间与已核验的十三幂定理
+`Conjectures.Goldbach.BinaryShiftThirteen` 合并：在 RH 与验证表假设下，存在 `N₁`，
+使每个满足 `28 ≤ N ≤ ⌊exp 65⌋` 或 `N ≥ N₁` 的偶数都是两个素数加至多 18 个正指数二幂之和；
+即除有限区间 `(⌊exp 65⌋, N₁)` 外全部成立。
 
 ## 2. 无条件 `1+4`（`prime_plus_four_factors`, `prime_plus_four_factors_squarefree`）
 
@@ -53,6 +59,12 @@
 `four_primes_even`：每个充分大偶数是四个素数之和（`N − 3` 为奇数）。`at_most_four_primes`：
 每个充分大整数是至多四个素数之和。
 
+## 5. 正比例偶数的平衡表示（`balanced_goldbach_positive_proportion`）
+
+存在 `b > 0` 与 `X`，使每个 `x ≥ X` 至少有 `b x` 个偶数 `n ∈ [x, 2x]` 可写成 `n = p + q`，
+其中 `p`、`q` 为素数且 `n ≤ 3p ≤ 2n`、`n ≤ 3q ≤ 2n`。由 `CentralPositiveDensity` 的中央素数对数权
+正下界直接取出：正的中央卷积给出一个 `p ∈ [n/3, 2n/3]` 使 `n − p` 为素数，于是 `n − p` 也在同一区间。
+
 ---
 
 ## English
@@ -74,3 +86,5 @@ axioms `[propext, Classical.choice, Quot.sound]`).
    `H·W·#U / (64 φ(W)^2 log(2N))` Goldbach numbers in `N, N + W, …, N + (H − 1)W`.
 4. **Four primes.** Every sufficiently large even number is a sum of four primes and every
    sufficiently large integer is a sum of at most four primes.
+5. **Balanced representations.** A positive proportion of the even numbers in `[x, 2x]` are sums of
+   two primes both lying in the central third `[n/3, 2n/3]`.
