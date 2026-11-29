@@ -285,6 +285,15 @@ class CutFlow(DeskServerTestCase):
                 self.assertEqual(receipt["gap"]["id"], ident)
                 self.request(prefix + DESK + "release", {"reason": "other"}, token=receipt["lease"]["token"])
 
+    def test_numeric_copies_do_not_publish_or_score(self):
+        self.native = False
+        self.submit_task(PARENT, "cut", "instances", ["Nat.Prime 71", "Nat.Prime 73"])
+        parent = next(g for g in self.request("/fixture-status")["gaps"] if g["id"] == PARENT)
+        cut, = parent["cuts"]
+        self.assertEqual(cut["reason"], "numeric_instance_series")
+        self.assertFalse(cut["children"])
+        self.assertEqual(cut.get("points", 0), 0)
+
     def test_limits_inheritance_and_reuse(self):
         self.native = False
         known = json.loads((self.published / "gaps.json").read_bytes())["gaps"][0]
@@ -325,8 +334,8 @@ class CutFlow(DeskServerTestCase):
             self.assertTrue(by_id[child]["takes_cuts"])
 
         cursor = by_id[a]["cuts"][0]["children"][0]
-        for depth in range(3, 9):
-            self.submit_task(cursor, "cut", f"depth-maker-{depth}", [f"input-{depth}-left", f"input-{depth}-right"])
+        for depth, premise in enumerate(("Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta"), 3):
+            self.submit_task(cursor, "cut", f"depth-maker-{depth}", [f"{premise}Left", f"{premise}Right"])
             parent_detail = self.request(f"/api/task?lemma={cursor}")
             cursor = parent_detail["cuts"][0]["children"][0]
             detail = self.request(f"/api/task?lemma={cursor}")
