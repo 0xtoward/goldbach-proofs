@@ -12,6 +12,7 @@
 | `lean/Conjectures/Goldbach/VinogradovFourPrimes.lean` | 充分大偶数是四个素数之和；充分大整数是至多四个素数之和 | `VinogradovThreePrimes` |
 | `lean/Conjectures/Goldbach/BalancedGoldbachPositiveProportion.lean` | 正比例偶数有中央三分区间内的平衡哥德巴赫表示 | `CentralPositiveDensity` |
 | `lean/Conjectures/Goldbach/GoldbachTwinsDensityOne.lean` | 几乎所有偶数 `n` 使 `n` 与 `n−2` 同时为两素数之和，例外集 `≪ X^(4/5)` | `BinaryShiftExceptionUnion` |
+| `lean/Conjectures/Goldbach/RhThetaBound.lean` | RH 下 `θ(x)` 的显式界 | `RhSchoenfeldPsi`, `ExplicitPsiSubTheta` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -41,7 +42,16 @@
 
 第一条直接取 `RoughFifthMass` 给出的候选（`Ω(m) ≤ 4` 由 `m < p_min^5` 得到，新证明了
 `p_min^Ω(m) ≤ m`）。第二条结合 `RoughFifthSquareError`：取 `z = ⌊N^(1/5)⌋`，带素数平方因子的候选至多
-`N/z = o(N/(log N)^2)`，因此剩下平方自由的候选。
+`N/z = o(N/(log N)^2)`，因此剩下平方自由的候选。第三条 `prime_plus_four_factors_count` 给出计数形式：
+这类素数 `p` 至少有 `cN/(log N)^2` 个。
+
+## 1b. 其他小推论
+
+* `linnik_bridge_family`（在 `RhLinnikEighteenAllRange.lean`）：对每个 `1 ≤ K ≤ 60`，每个偶数
+  `2K + 4 ≤ N ≤ (2^(K+1) − 2)·2^61 + B` 都是两个素数加恰好 `K` 个正指数二幂之和。
+* `grh_goldbach_in_short_interval`：GRH 下每个充分大偶数 `N` 的区间 `[N, N + 2N^(2/3) + 2]`
+  含有一个两素数之和。
+* `rh_theta_bound`：RH 下对一切 `x ≥ 73.2`，`|θ(x) − x| ≤ √x (log x)^2/(8π) + (log 4)√x + 2x^(1/3) log x`。
 
 ## 3. GRH 下短区间中的 Goldbach 数（`grh_short_interval_goldbach_density`, `grh_goldbach_density_in_progression`）
 

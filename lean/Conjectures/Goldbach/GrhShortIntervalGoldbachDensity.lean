@@ -194,6 +194,63 @@ theorem grh_short_interval_goldbach_density
   rw [ge_iff_le, div_le_iff₀ (by positivity)]
   linarith
 
+/-- Under GRH every interval `[N, N + 2N^(2/3) + 2]` with `N` a large even number
+contains a sum of two primes. -/
+theorem grh_goldbach_in_short_interval
+    (hGRH : ∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (s : ℂ), 0 < s.re → s.re < 1 →
+      DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ N ≤ p + q ∧
+        ((p + q : ℕ) : ℝ) ≤ (N : ℝ) + 2 * ((N : ℝ) ^ (2 / 3 : ℝ) + 1) := by
+  obtain ⟨N₀, hD⟩ := grh_short_interval_goldbach_density hGRH
+  refine ⟨max N₀ 64, ?_⟩
+  intro N hN heven
+  have hN0 : N₀ ≤ N := (Nat.le_max_left _ _).trans hN
+  have hN64 : 64 ≤ N := (Nat.le_max_right _ _).trans hN
+  have hN64R : (64 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN64
+  set H := ⌈(N : ℝ) ^ (2 / 3 : ℝ)⌉₊
+  have hcube : ((N : ℝ) ^ (2 / 3 : ℝ)) ^ 3 = (N : ℝ) ^ 2 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num
+  have hH1 : N ^ 2 ≤ H ^ 3 := by
+    have hHge : (N : ℝ) ^ (2 / 3 : ℝ) ≤ (H : ℝ) := Nat.le_ceil _
+    have h1 : ((N : ℝ) ^ (2 / 3 : ℝ)) ^ 3 ≤ (H : ℝ) ^ 3 :=
+      pow_le_pow_left₀ (by positivity) hHge 3
+    have hH3 : (H : ℝ) ^ 3 = ((H ^ 3 : ℕ) : ℝ) := by push_cast; ring
+    rw [hcube, hH3] at h1
+    exact_mod_cast h1
+  have hH2 : 2 * H ≤ N := by
+    have hHlt : (H : ℝ) < (N : ℝ) ^ (2 / 3 : ℝ) + 1 := Nat.ceil_lt_add_one (by positivity)
+    have h23 : (N : ℝ) ^ (2 / 3 : ℝ) ≤ (N : ℝ) / 4 := by
+      have hr : ((N : ℝ) / 4) ^ 3 = (N : ℝ) ^ 3 / 64 := by ring
+      have hle : (N : ℝ) ^ 2 ≤ (N : ℝ) ^ 3 / 64 := by nlinarith
+      have h3 : ((N : ℝ) ^ (2 / 3 : ℝ)) ^ 3 ≤ ((N : ℝ) / 4) ^ 3 := by
+        rw [hcube, hr]
+        exact hle
+      exact le_of_pow_le_pow_left₀ (by norm_num : (3 : ℕ) ≠ 0)
+        (by positivity : (0 : ℝ) ≤ (N : ℝ) / 4) h3
+    have h2 : (2 : ℝ) * (H : ℝ) ≤ (N : ℝ) := by linarith
+    exact_mod_cast h2
+  have hD := hD N H hN0 heven hH1 hH2
+  have hHpos : 0 < (H : ℝ) := by
+    have hpos : 0 < (N : ℝ) ^ (2 / 3 : ℝ) := Real.rpow_pos_of_pos (by positivity) _
+    have : 0 < H := Nat.ceil_pos.mpr hpos
+    positivity
+  have hcardpos : 0 < (((Finset.range H).filter (fun h => ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧
+      p + q = N + 2 * h)).card : ℝ) := by
+    have hlogpos : 0 < Real.log (2 * (N : ℝ)) := Real.log_pos (by linarith)
+    have : (0 : ℝ) < (H : ℝ) / (32 * Real.log (2 * (N : ℝ))) := div_pos hHpos (by positivity)
+    linarith
+  obtain ⟨h, hh⟩ := Finset.card_pos.mp (by exact_mod_cast hcardpos)
+  rw [Finset.mem_filter] at hh
+  rcases hh.2 with ⟨p, q, hp, hq, hpq⟩
+  refine ⟨p, q, hp, hq, ?_, ?_⟩
+  · omega
+  · have hhlt : (h : ℝ) < (H : ℝ) := by exact_mod_cast (Finset.mem_range.mp hh.1)
+    have hval : ((p + q : ℕ) : ℝ) = (N : ℝ) + 2 * (h : ℝ) := by exact_mod_cast hpq
+    have hHlt : (H : ℝ) < (N : ℝ) ^ (2 / 3 : ℝ) + 1 := Nat.ceil_lt_add_one (by positivity)
+    linarith
+
 /-- The same statement along an arbitrary even squarefree wheel modulus `W`: under GRH,
 for every large even `N` and every `W`, `H` with `W^12 ≤ N`, `N^2 ≤ H^3` and `W·H ≤ N`,
 at least `H·W·#U / (64 φ(W)^2 log(2N))` of `N, N + W, …, N + (H − 1)W` are sums of two

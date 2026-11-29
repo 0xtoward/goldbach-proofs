@@ -251,6 +251,19 @@ theorem linnik_binary_bridge (B m : ℕ) (hB : 2 ^ 61 + 4 ≤ B) (hm : 2 ≤ m) 
     rw [hbsum, ← hb']
     omega
 
+/-- The bridge as a family: for every `K` with `1 ≤ K ≤ 60`, every even `N` in
+`[2K + 4, (2^(K+1) − 2)·2^61 + B]` is a sum of two primes and exactly `K` positive
+powers of two. -/
+theorem linnik_bridge_family (B : ℕ) (hB : 2 ^ 61 + 4 ≤ B)
+    (hG : ∀ n : ℕ, 4 ≤ n → n ≤ B → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q)
+    (K : ℕ) (hK1 : 1 ≤ K) (hK60 : K ≤ 60) :
+    ∀ N : ℕ, 2 * K + 4 ≤ N → Even N → N ≤ (2 ^ (K + 1) - 2) * 2 ^ 61 + B →
+      ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin K → ℕ, N = p + q + ∑ i, 2 ^ (a i + 1) := by
+  intro N hNlo hNeven hNhi
+  have h := linnik_binary_bridge B (K + 1) hB (by omega) (by omega) hG N (by omega) hNeven
+    (by simpa [Nat.add_sub_cancel] using hNhi)
+  simpa [Nat.add_sub_cancel] using h
+
 /-- Twelve powers of two suffice on `[28, (2^13 − 2)·2^61 + 4·10^18]`. -/
 theorem linnik_twelve_bridge
     (hG : ∀ n : ℕ, 4 ≤ n → n ≤ 4000000000000000000 → Even n →
