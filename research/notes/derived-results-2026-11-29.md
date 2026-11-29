@@ -19,6 +19,7 @@
 | `lean/Conjectures/Goldbach/GoldbachTuplesDensityOne.lean` | Goldbach `(K+1)`-元组密度一：`n, n+2, …, n+2K` 全为两素数和，例外集五次方 `≤ (K+1)^5·32·(X+2K)^4` | `GoldbachTwinsDensityOne` |
 | `lean/Conjectures/Goldbach/GoldbachRuns.lean` | 几乎每个偶数 `n` 起有长度 `2(log X)^{A/2}` 的连续 Goldbach 段（例外集 `≤ X/(log X)^A`） | `EstermannAlmostAllPolylog` |
 | `lean/Conjectures/Goldbach/GoldbachGaps.lean` | 无条件逐点间隙：长度 `2⌈X/(log X)^A⌉+2` 的区间必含两素数之和；GRH 下长度 `2⌈C(3X)^{1/2+ε}⌉+4` 的区间必含两素数之和 | `EstermannAlmostAllPolylog`, `GrhGoldbachExceptionDensity` |
+| `lean/Conjectures/Goldbach/RhShortIntervalMany.lean` | RH 下每个 `(x, y_k]` 至少含 `k` 个不同的两素数之和（`y_k` 为 `y ↦ y+123(log y)^2` 的 `k` 次迭代） | `RhShortIntervalLarge` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -40,6 +41,14 @@
 `Conjectures.Goldbach.BinaryShiftThirteen` 合并：在 RH 与验证表假设下，存在 `N₁`，
 使每个满足 `28 ≤ N ≤ ⌊exp 65⌋` 或 `N ≥ N₁` 的偶数都是两个素数加至多 18 个正指数二幂之和；
 即除有限区间 `(⌊exp 65⌋, N₁)` 外全部成立。
+
+## 1b. RH 下每个短区间含多个 Goldbach 数（`rh_short_interval_many`）
+
+设 `step y = y + 123 (log y)^2`，`y_k = step^[k] x`。在 RH 下，对每个 `k` 与每个
+`x ≥ 1.1·10^18`，区间 `(x, y_k]` 中至少有 `k` 个**不同**的两素数之和。证明：沿递推
+`y_{i+1} = y_i + 123 (log y_i)^2` 逐个应用已核验的 Chirre–Hagen 短区间定理，所得
+`m_i ∈ (y_i, y_{i+1}]` 严格递增。这是把“每个 `(log x)^2` 窗口至少一个”精化为
+“`k` 个窗口至少 `k` 个”的定量版本。
 
 ## 2. 无条件 `1+4`（`prime_plus_four_factors`, `prime_plus_four_factors_squarefree`）
 
