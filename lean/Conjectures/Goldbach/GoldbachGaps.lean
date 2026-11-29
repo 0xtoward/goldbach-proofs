@@ -1,5 +1,6 @@
 import Mathlib
 import Conjectures.Goldbach.EstermannAlmostAllPolylog
+import Conjectures.Goldbach.GrhGoldbachExceptionDensity
 
 /-!
 # Unconditional gaps between Goldbach numbers
@@ -155,6 +156,83 @@ theorem goldbach_gaps_polylog :
   have hcontra : ((Y + 1 : ℕ) : ℝ) ≤ (NG.card : ℝ) := by exact_mod_cast hScard.trans (Finset.card_le_card hSsub)
   have hY1 : (X : ℝ) / (Real.log (X : ℝ)) ^ A ≤ ((Y + 1 : ℕ) : ℝ) := by
     have : ((Y + 1 : ℕ) : ℝ) = (Y : ℝ) + 1 := by push_cast; ring
+    linarith
+  linarith
+
+/-- Under GRH, for every `ε > 0` there are `C > 0` and `X₀` such that for every `X ≥ X₀`
+and every `a ∈ [X, 3X]` with `a + 2(⌈C (3X)^(1/2+ε)⌉ + 1) + 2 ≤ 3X`, the interval
+`[a, a + 2(⌈C (3X)^(1/2+ε)⌉ + 1) + 2]` contains a sum of two primes. -/
+theorem grh_goldbach_gaps
+    (hGRH : ∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (s : ℂ), 0 < s.re → s.re < 1 →
+      DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2)
+    (ε : ℝ) (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∃ X₀ : ℕ, ∀ X a : ℕ, X₀ ≤ X → X ≤ a →
+      a + (2 * (⌈C * (3 * X : ℝ) ^ (1 / 2 + ε)⌉₊ + 1) + 2) ≤ 3 * X →
+      ∃ m : ℕ, a ≤ m ∧ m ≤ a + (2 * (⌈C * (3 * X : ℝ) ^ (1 / 2 + ε)⌉₊ + 1) + 2) ∧ Even m ∧
+        ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ p + q = m := by
+  obtain ⟨C, X₀, hC, hE⟩ := GrhGoldbachExceptionDensity hGRH ε hε
+  refine ⟨C, hC, max X₀ 64, ?_⟩
+  intro X a hX ha hab
+  have hX0 : X₀ ≤ X := (Nat.le_max_left _ _).trans hX
+  have hX64 : 64 ≤ X := (Nat.le_max_right _ _).trans hX
+  set Y : ℕ := ⌈C * (3 * X : ℝ) ^ (1 / 2 + ε)⌉₊ + 1
+  by_contra hcon
+  push Not at hcon
+  set S := (Finset.Ico a (a + (2 * Y + 2) + 1)).filter Even
+  have hinj : Set.InjOn (fun r : ℕ => 2 * ((a + 1) / 2) + 2 * r) (Finset.range (Y + 1)) := by
+    intro r _ s _ hrs
+    dsimp only at hrs
+    omega
+  have hsubS : (Finset.range (Y + 1)).image (fun r : ℕ => 2 * ((a + 1) / 2) + 2 * r) ⊆ S := by
+    intro m hm
+    rw [Finset.mem_image] at hm
+    rcases hm with ⟨r, hr, rfl⟩
+    rw [Finset.mem_filter, Finset.mem_Ico]
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · have : 2 * ((a + 1) / 2) ≤ a + 1 := by omega
+      omega
+    · have : r ≤ Y := by have := Finset.mem_range.mp hr; omega
+      omega
+    · exact ⟨(a + 1) / 2 + r, by omega⟩
+  have hScard : Y + 1 ≤ S.card := by
+    have h1 : (Finset.range (Y + 1)).card ≤ S.card := by
+      calc (Finset.range (Y + 1)).card
+          = ((Finset.range (Y + 1)).image (fun r : ℕ => 2 * ((a + 1) / 2) + 2 * r)).card := by
+            rw [Finset.card_image_of_injOn hinj]
+        _ ≤ S.card := Finset.card_le_card hsubS
+    simpa using h1
+  set NG := (Finset.range (3 * X + 1)).filter (fun m => 4 ≤ m ∧ Even m ∧ reps m = 0)
+  have hSsub : S ⊆ NG := by
+    intro m hm
+    rw [Finset.mem_filter, Finset.mem_Ico] at hm
+    rw [Finset.mem_filter, Finset.mem_range]
+    refine ⟨by omega, by omega, hm.2, ?_⟩
+    rw [reps_eq_zero_iff]
+    intro ⟨p, q, hp, hq, hsum⟩
+    exact hcon m hm.1.1 (by omega) hm.2 p q hp hq (by omega)
+  have hNG : (NG.card : ℝ) ≤ C * (3 * X : ℝ) ^ (1 / 2 + ε) := by
+    have hNGdef : NG = (Finset.range (3 * X + 1)).filter (fun n => 4 ≤ n ∧ n % 2 = 0 ∧
+        ((Finset.range (n + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (n - p))).card = 0) := by
+      ext m
+      rw [Finset.mem_filter, Finset.mem_filter]
+      constructor
+      · rintro ⟨hm, h4, heven, hreps⟩
+        exact ⟨hm, h4, Nat.even_iff.mp heven, hreps⟩
+      · rintro ⟨hm, h4, hmod, hreps⟩
+        exact ⟨hm, h4, Nat.even_iff.mpr hmod, hreps⟩
+    have hcast : ((3 * X : ℕ) : ℝ) = 3 * (X : ℝ) := by push_cast; ring
+    rw [hNGdef]
+    have h2 := hE (3 * X) (by omega)
+    rw [hcast] at h2
+    exact h2
+  have hcontra : ((Y + 1 : ℕ) : ℝ) ≤ (NG.card : ℝ) := by
+    exact_mod_cast hScard.trans (Finset.card_le_card hSsub)
+  have hYge : C * (3 * X : ℝ) ^ (1 / 2 + ε) < ((Y + 1 : ℕ) : ℝ) := by
+    have h1 : C * (3 * X : ℝ) ^ (1 / 2 + ε) ≤ (⌈C * (3 * X : ℝ) ^ (1 / 2 + ε)⌉₊ : ℝ) := Nat.le_ceil _
+    have h2 : ((Y + 1 : ℕ) : ℝ) = (⌈C * (3 * X : ℝ) ^ (1 / 2 + ε)⌉₊ : ℝ) + 2 := by
+      dsimp [Y]
+      push_cast
+      ring
     linarith
   linarith
 

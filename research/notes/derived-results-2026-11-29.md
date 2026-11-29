@@ -18,7 +18,7 @@
 | `lean/Conjectures/Goldbach/CentralGoldbachGlobal.lean` | 全局计数：`n ≤ X` 中例外集 `≤ 2K·3^21·X/(log X)^21 + 2√X`，以及吸收 `√X` 后的干净形式 | `CentralGoldbachDyadic` |
 | `lean/Conjectures/Goldbach/GoldbachTuplesDensityOne.lean` | Goldbach `(K+1)`-元组密度一：`n, n+2, …, n+2K` 全为两素数和，例外集五次方 `≤ (K+1)^5·32·(X+2K)^4` | `GoldbachTwinsDensityOne` |
 | `lean/Conjectures/Goldbach/GoldbachRuns.lean` | 几乎每个偶数 `n` 起有长度 `2(log X)^{A/2}` 的连续 Goldbach 段（例外集 `≤ X/(log X)^A`） | `EstermannAlmostAllPolylog` |
-| `lean/Conjectures/Goldbach/GoldbachGaps.lean` | 无条件逐点间隙：长度 `2⌈X/(log X)^A⌉+2` 的区间必含两素数之和 | `EstermannAlmostAllPolylog` |
+| `lean/Conjectures/Goldbach/GoldbachGaps.lean` | 无条件逐点间隙：长度 `2⌈X/(log X)^A⌉+2` 的区间必含两素数之和；GRH 下长度 `2⌈C(3X)^{1/2+ε}⌉+4` 的区间必含两素数之和 | `EstermannAlmostAllPolylog`, `GrhGoldbachExceptionDensity` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -115,6 +115,8 @@
 `a + 2⌈X/(log X)^A⌉ + 2 ≤ 3X`），区间 `[a, a + 2⌈X/(log X)^A⌉ + 2]` 必含一个两素数之和。
 若不然，其中至少 `⌈X/(log X)^A⌉ + 1` 个偶数都是例外，与 `EstermannAlmostAllPolylog`
 （取指数 `A + 1`、在 `3X` 处）矛盾。这是把计数型例外集界转成逐点间隙界的标准论证。
+`grh_goldbach_gaps` 给出 GRH 下的对应版本：由 `GrhGoldbachExceptionDensity`
+（`E(X) ≤ C X^{1/2+ε}`）得到长度 `2(⌈C(3X)^{1/2+ε}⌉ + 1) + 2` 的区间必含两素数之和。
 
 ## 5. 正比例偶数的平衡表示（`balanced_goldbach_positive_proportion`）
 
@@ -159,7 +161,7 @@ axioms `[propext, Classical.choice, Quot.sound]`).
    (`0 ≤ j ≤ K`) all sums of two primes.  For every `A > 0`, all but `X / (log X)^A` even
    `n ∈ [X, 2X)` start a run of `2 (log X)^(A/2)` consecutive Goldbach numbers.
    Pointwise, every interval of length `2 ⌈X/(log X)^A⌉ + 2` inside `[X, 3X]` contains a sum of
-   two primes.
+   two primes; under GRH the same holds with length `2 ⌈C (3X)^(1/2+ε)⌉ + 4`.
 7. **Quantitative central density one.** In the window `[13x/12, 5x/4]` all but `C x / (log x)^21`
    even `n` are sums of two primes both lying in `[n/3, 2n/3]`, with the explicit constant
    `C = 3000000 · 4^39 · 2 · 18432^2 · (2^32)^2`; on the dyadic interval `[X, 2X)` all but
