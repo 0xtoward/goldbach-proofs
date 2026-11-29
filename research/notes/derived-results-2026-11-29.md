@@ -17,6 +17,7 @@
 | `lean/Conjectures/Goldbach/CentralGoldbachDyadic.lean` | 二进区间 `[X,2X)` 上的定量中央哥德巴赫：例外集 `≤ 10·2^22·C·X/(log X)^21` | `BulkDensityQuantitative` |
 | `lean/Conjectures/Goldbach/CentralGoldbachGlobal.lean` | 全局计数：`n ≤ X` 中例外集 `≤ 2K·3^21·X/(log X)^21 + 2√X`，以及吸收 `√X` 后的干净形式 | `CentralGoldbachDyadic` |
 | `lean/Conjectures/Goldbach/GoldbachTuplesDensityOne.lean` | Goldbach `(K+1)`-元组密度一：`n, n+2, …, n+2K` 全为两素数和，例外集五次方 `≤ (K+1)^5·32·(X+2K)^4` | `GoldbachTwinsDensityOne` |
+| `lean/Conjectures/Goldbach/GoldbachRuns.lean` | 几乎每个偶数 `n` 起有长度 `2(log X)^{A/2}` 的连续 Goldbach 段（例外集 `≤ X/(log X)^A`） | `EstermannAlmostAllPolylog` |
 
 ## 1. 全范围 Linnik–Goldbach（`rh_linnik_eighteen`）
 
@@ -100,6 +101,13 @@
 `goldbach_symmetric_tuples_density_one` 给出对称形式：除至多
 `2(K+1)·32^(1/5)·(X+2K)^(4/5)` 个偶数外，`n + 2j` 与 `n − 2j`（`0 ≤ j ≤ K`）全部是两素数之和。
 
+## 4c. 几乎每个偶数起都有长 Goldbach 段（`almost_all_goldbach_runs`）
+
+对每个 `A > 0`，存在 `X₀`，使对每个 `X ≥ X₀`（且 `2⌊(log X)^{A/2}⌋+1 ≤ X`），`[X, 2X)` 中除至多
+`X/(log X)^A` 个偶数外，每个偶数 `n` 都满足：`[n, n + 2⌊(log X)^{A/2}⌋]` 中的每个偶数都是两个素数之和。
+把 `EstermannAlmostAllPolylog`（例外集 `≤ Y/(log Y)^{A'}`，`A' = 3A/2+1`）用于所有平移
+`n ↦ n + s`（`s` 为不超过 `2⌊(log X)^{A/2}⌋` 的偶数）并作并集估计即得。
+
 ## 5. 正比例偶数的平衡表示（`balanced_goldbach_positive_proportion`）
 
 存在 `b > 0` 与 `X`，使每个 `x ≥ X` 至少有 `b x` 个偶数 `n ∈ [x, 2x]` 可写成 `n = p + q`，
@@ -140,7 +148,8 @@ axioms `[propext, Classical.choice, Quot.sound]`).
    `n − 2` are sums of two primes; more generally, for every `K` all but
    `(K+1) · 32^(1/5) · (X + 2K)^(4/5)` even `n ∈ [X, 2X − 2K − 2)` have `n, n + 2, …, n + 2K`
    all sums of two primes, and all but `2(K+1) · 32^(1/5) · (X + 2K)^(4/5)` have `n ± 2j`
-   (`0 ≤ j ≤ K`) all sums of two primes.
+   (`0 ≤ j ≤ K`) all sums of two primes.  For every `A > 0`, all but `X / (log X)^A` even
+   `n ∈ [X, 2X)` start a run of `2 (log X)^(A/2)` consecutive Goldbach numbers.
 7. **Quantitative central density one.** In the window `[13x/12, 5x/4]` all but `C x / (log x)^21`
    even `n` are sums of two primes both lying in `[n/3, 2n/3]`, with the explicit constant
    `C = 3000000 · 4^39 · 2 · 18432^2 · (2^32)^2`; on the dyadic interval `[X, 2X)` all but
